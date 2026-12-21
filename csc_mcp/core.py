@@ -14,8 +14,10 @@ TRIUMVIRATE_FILES = {
     "contract": "CONTRACT.md",
     "why": "WHY.md",
     "quickstart": "QUICKSTART.md",
+    "assets": "ASSETS.md",
+    "future": "FUTURE.md",
 }
-LOCKED_CANDIDATES = ("CONTRACT.md", "WHY.md", "QUICKSTART.md", "DELEGATION.md")
+LOCKED_CANDIDATES = ("CONTRACT.md", "WHY.md", "QUICKSTART.md", "ASSETS.md", "FUTURE.md", "DELEGATION.md")
 LOCKS_FILENAME = ".csc-locks.json"
 
 
@@ -188,7 +190,7 @@ def get_worker_scope(repo: CSCRepo, role: str) -> dict[str, Any]:
 
 
 def read_triumvirate_layer(repo: CSCRepo, layer: str, section_query: str | None = None, max_chars: int = 16000) -> dict[str, Any]:
-    """Read a Triumvirate layer (`contract`, `why`, or `quickstart`), optionally filtered by heading/keyword."""
+    """Read a governance layer (`contract`, `why`, `quickstart`, `assets`, or `future`), optionally filtered by heading/keyword."""
     key = layer.lower().strip()
     if key not in TRIUMVIRATE_FILES:
         raise ValueError(f"Unknown layer '{layer}'. Choose one of: {list(TRIUMVIRATE_FILES)}")

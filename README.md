@@ -35,7 +35,7 @@ flowchart LR
 |---|---|---|
 | `verify_locks` / `lock_specs` | Steward / Human | Snapshot and verify SHA-256 hashes (`.csc-locks.json`) on governance files |
 | `get_worker_scope(role)` | Worker | Return *only* that Worker's file silo (`DELEGATION.md`) and matching invariants |
-| `get_triumvirate(layer)` | Steward | Read `CONTRACT.md`, `WHY.md`, or `QUICKSTART.md` with optional section filtering |
+| `get_triumvirate(layer)` | Steward | Read `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `ASSETS.md`, or `FUTURE.md` with optional section filtering |
 | `list_workers()` | Steward | List active role assignments from `DELEGATION.md` |
 | `propose_delta(...)` | Worker | Append a structured `PROPOSED` entry to `DELTALOG.md` (no direct law edits) |
 | `submit_evidence(...)` | Worker | Record reproducible Proof-of-Work under `evidence/` |
@@ -58,6 +58,32 @@ Point any MCP client (`stdio`) at your CSC-governed repository:
 
 ```bash
 /path/to/csc-mcp/.venv/bin/csc-mcp --repo /path/to/your/csc-repo
+```
+
+Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session attaches to whichever repository you open:
+
+```json
+{
+  "mcpServers": {
+    "csc-mcp": {
+      "command": "/path/to/csc-mcp/.venv/bin/csc-mcp",
+      "args": ["--repo", "."]
+    }
+  }
+}
+```
+
+### Onboarding a Repo & Agent Rules Snippet
+
+1. **Lock the baseline once** (Human / Steward action): call `lock_specs` to generate `.csc-locks.json` for your governance files.
+2. **Add this snippet to your global or repo agent rules** (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, etc.) so agents use `csc-mcp` automatically instead of a manual Phase 1 prompt:
+
+```markdown
+## CSC 2.0 Governance (`csc-mcp`)
+- Before editing code, run `verify_locks` to confirm governance files match `.csc-locks.json`.
+- Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all `./contract/` files into context.
+- Queue spec changes via `propose_delta` (`DELTALOG.md`) rather than editing `CONTRACT.md` directly.
+- Record verification runs with `submit_evidence` after completing a task.
 ```
 
 ---

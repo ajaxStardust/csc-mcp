@@ -18,6 +18,8 @@ def _make_sample_repo(tmp_path: Path, nested: bool = True) -> Path:
     )
     (gov / "WHY.md").write_text("# WHY.md\n\nRationale.\n", encoding="utf-8")
     (gov / "QUICKSTART.md").write_text("# QUICKSTART.md\n\nRun pytest.\n", encoding="utf-8")
+    (gov / "ASSETS.md").write_text("# ASSETS.md\n\nMedia and asset invariants.\n", encoding="utf-8")
+    (gov / "FUTURE.md").write_text("# FUTURE.md\n\nStandby roadmap.\n", encoding="utf-8")
     (gov / "DELEGATION.md").write_text(
         "# DELEGATION.md\n\n"
         "| Agent Identity | Responsibility | File Scope / Silo | Timestamp (UTC) | Status |\n"
@@ -52,6 +54,13 @@ def test_lock_and_tamper_detection(tmp_path: Path) -> None:
     core.lock_specs(repo)
     ok = core.verify_locks(repo)
     assert ok["locked"] is True and ok["ok"] is True
+    assert "ASSETS.md" in ok["verified"]
+    assert "FUTURE.md" in ok["verified"]
+
+    assets = core.read_triumvirate_layer(repo, "assets")
+    assert "Media and asset invariants." in assets["content"]
+    future = core.read_triumvirate_layer(repo, "future")
+    assert "Standby roadmap." in future["content"]
 
     # Simulate unauthorized agent edit to CONTRACT.md
     (repo.artifact("CONTRACT.md")).write_text("# tampered\n", encoding="utf-8")

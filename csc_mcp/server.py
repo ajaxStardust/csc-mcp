@@ -22,7 +22,7 @@ def _get_repo() -> core.CSCRepo:
 
 @mcp.tool()
 def get_triumvirate(layer: str, section_query: str | None = None) -> str:
-    """Read a Triumvirate layer ('contract', 'why', or 'quickstart'), optionally filtered by heading/keyword."""
+    """Read a governance layer ('contract', 'why', 'quickstart', 'assets', or 'future'), optionally filtered by heading/keyword."""
     res = core.read_triumvirate_layer(_get_repo(), layer=layer, section_query=section_query)
     return json.dumps(res, indent=2)
 
