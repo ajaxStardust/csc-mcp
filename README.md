@@ -73,20 +73,29 @@ Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session 
 }
 ```
 
-### Using It in a Repo
+### First-Time Repo Onboarding (Once per Repo)
 
-1. **First-time setup (once per repo):** Ask your AI agent to **"onboard this repo with `csc-mcp` and run `lock_specs`"** so it creates `.csc-locks.json` for your `./contract/` files.
-2. **Starting a session:** Copy-paste this prompt when you open `agy` (or any MCP-enabled agent) in a repo:
+_Run this once in a new repo to establish the `.csc-locks.json` SHA-256 baseline:_
 
 ```text
-Use `csc-mcp` for CSC governance on this repo:
-1. Run `verify_locks` before editing any code.
-2. Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all `./contract/` files into context.
-3. Queue spec changes via `propose_delta` (`DELTALOG.md`) rather than editing `CONTRACT.md` directly.
-4. Record verification runs with `submit_evidence` after completing a task.
+Onboard this repository to `csc-mcp`: run `lock_specs` to snapshot `.csc-locks.json`, then run `verify_locks` and `list_workers` to confirm the governance baseline.
 ```
 
-3. **Optional — make it automatic:** Paste that same block into your global or repo agent rules file (`~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, `AGENTS.md`, etc.) so you don't have to paste it each session.
+### Session Initialization (Cold Start)
+
+_Submit this prompt at the start of a session to enforce CSC 2.0 governance over MCP without dumping `./contract/` into context:_
+
+```text
+Initialize CSC 2.0 Governance via `csc-mcp`:
+1. Run `verify_locks` and `list_workers` to confirm governance integrity and active worker silos.
+2. Treat `./contract/` (or root `CONTRACT.md`) as the Source of Truth. Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all governance files into context.
+3. Never edit `CONTRACT.md` directly during a task; queue changes via `propose_delta` (`DELTALOG.md`) and record verification runs with `submit_evidence`.
+4. When signing timestamps or deltas, use your own model identity—never impersonate another model's signature.
+
+Acknowledge readiness and wait for the task. Do NOT summarize the governance files or scan the codebase yet.
+```
+
+_(Optional: paste steps 1–4 into `~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, or `AGENTS.md` to apply automatically.)_
 
 ---
 
