@@ -8,7 +8,7 @@
 
 ## What is Contract-Style Comments (CSC)?
 
-**Contract-Style Comments (CSC)** is a spec-driven governance methodology for AI coding agents ([spec-driven-system-maintenance](https://github.com/ajaxStardust/spec-driven-system-maintenance) • [WhatsOnYourBrain.com](https://whatsonyourbrain.com)). Instead of relying on chat history or scattered docstrings, a repository externalizes its memory into a 3-layer **Triumvirate** (`CONTRACT.md` for hard invariants, `WHY.md` for design rationale, and `QUICKSTART.md` for operational checks), plus `DELEGATION.md` (worker silos) and `DELTALOG.md` (proposed changes).
+**Contract-Style Comments (CSC)** is a spec-driven governance methodology created by **Jeffrey Sabarese (`@ajaxStardust`)** — see the [DEV.to series](https://dev.to/ajaxstardust), [spec-driven-system-maintenance](https://github.com/ajaxStardust/spec-driven-system-maintenance), and [WhatsOnYourBrain.com](https://whatsonyourbrain.com). Instead of relying on chat history or scattered docstrings, a repository externalizes its memory into a 3-layer **Triumvirate** (`CONTRACT.md` for hard invariants, `WHY.md` for design rationale, and `QUICKSTART.md` for operational checks), plus `DELEGATION.md` (worker silos) and `DELTALOG.md` (proposed changes).
 
 **CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
 
