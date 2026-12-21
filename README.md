@@ -60,7 +60,7 @@ Point any MCP client (`stdio`) at your CSC-governed repository:
 /path/to/csc-mcp/.venv/bin/csc-mcp --repo /path/to/your/csc-repo
 ```
 
-Or use `--repo .` in your MCP client's config (e.g., `mcp_config.json`, `.mcp.json`, `.cursor/mcp.json`, or `claude_desktop_config.json`) so each session attaches to whichever repository you open:
+Or use `--repo .` in your MCP client's server configuration so each session attaches to whichever repository is open:
 
 ```json
 {
@@ -95,7 +95,7 @@ Initialize CSC 2.0 Governance via `csc-mcp`:
 Acknowledge readiness and wait for the task. Do NOT summarize the governance files or scan the codebase yet.
 ```
 
-_(Optional: paste steps 1–4 into `~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, or `AGENTS.md` to apply automatically.)_
+_(Optional: add steps 1–4 to your agent's global or repository instructions file to apply automatically.)_
 
 ---
 
