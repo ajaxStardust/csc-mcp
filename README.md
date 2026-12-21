@@ -9,7 +9,7 @@
 5. **Proof-of-Work Gate (`submit_evidence`):** Records reproducible verification evidence under `evidence/`.
 
 Works with **both** CSC repo layouts automatically:
-* `<repo>/contract/CONTRACT.md` (e.g. `tvox.lan`)
+* `<repo>/contract/CONTRACT.md` (e.g. `my-app`)
 * `<repo>/CONTRACT.md` (root-level)
 
 ## Quick Start
