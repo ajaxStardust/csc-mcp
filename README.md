@@ -1,51 +1,71 @@
-# `csc-mcp` — Locked Specs & Scoped Context for AI Coding Agents
-
-> **Stop AI coding agents from drifting, ignoring project rules, or silently rewriting your specs.**  
-> An MCP (Model Context Protocol) server for **Contract-Style Comments (CSC 2.0)**.
+# 🔒 `csc-mcp` — Locked Specs & Scoped Context for AI Coding Agents
 
 ![CSC 2.0: Locked Specs over MCP](assets/csc-mcp-architecture.jpg)
 
+**`csc-mcp`** is the **Model Context Protocol (MCP)** server for [**Contract-Style Comments (CSC)**](https://github.com/ajaxStardust/contract-style-comments). It puts your repository's governance files behind a structured, tamper-evident API so AI coding agents cannot drift, ignore rules, or rewrite your specs mid-session.
 
-## What is Contract-Style Comments (CSC)?
+---
 
-**Contract-Style Comments (CSC)** is a spec-driven governance methodology created by **Jeffrey Sabarese (`@ajaxStardust`)**. Instead of relying on chat history or scattered docstrings, a repository externalizes its memory into a 3-layer **Triumvirate** (`CONTRACT.md` for hard invariants, `WHY.md` for design rationale, and `QUICKSTART.md` for operational checks), plus `DELEGATION.md` (worker silos) and `DELTALOG.md` (proposed changes).
+## 🧩 Why CSC 2.0?
 
-### Resources
-* **Book:** [*Master of the Lake: Spec Driven Agents*](https://tvox.online/books/1) — [YouTube Audiobook Playlist](https://youtube.com/playlist?list=PLQLayIwfeX1Q)
-* **Template Repo:** [contract-style-comments](https://github.com/ajaxStardust/contract-style-comments)
-* **Articles:** [HackerNoon — CSC for the Agentic Epoch](https://hackernoon.com/contract-style-comments-csc-for-the-agentic-epoch) • [Using the CSC GitHub Template](https://hackernoon.com/how-to-use-the-csc-github-template-for-ai-assisted-software-development) • [DEV.to Series](https://dev.to/ajaxstardust) • [WhatsOnYourBrain.com](https://whatsonyourbrain.com)
+When stateless AI coding agents (Claude Code, Cursor, Amazon Kiro, Gemini CLI, Codex, OpenCode) work in a repository, loose Markdown rules break down in two predictable ways:
 
-**CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
+* **Context Bloat & Rule Dilution:** Dumping 100KB+ of `CONTRACT.md` and `DELTALOG.md` into every subagent's context window wastes tokens and causes "lost-in-the-middle" drift.
+* **Unchecked Spec Mutation:** Nothing stops an agent from quietly editing, weakening, or bypassing the very specification files meant to constrain it.
 
-1. **Human-Locked Specifications (`verify_locks` / `lock_specs`):** SHA-256 lock manifests (`.csc-locks.json`) detect any unauthorized edits to `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, or `DELEGATION.md`.
-2. **Scoped Worker Context (`get_worker_scope`):** Workers query their assigned role (`WORKER-API`, `WORKER-UI`, etc.) and receive *only* their file silo and relevant invariants—instead of ingesting 100KB+ of raw docs.
-3. **Read-Only Triumvirate Access (`get_triumvirate`):** Controlled, section-filterable access to `CONTRACT.md`, `WHY.md`, and `QUICKSTART.md`.
-4. **Structured Delta Channel (`propose_delta`):** Workers propose changes to `DELTALOG.md` via an explicit tool rather than editing law files directly.
-5. **Proof-of-Work Gate (`submit_evidence`):** Records reproducible verification evidence under `evidence/`.
+`csc-mcp` solves both by turning your existing `./contract/` (or root `CONTRACT.md`) files into a **locked, scoped MCP layer**.
 
-Works with **both** CSC repo layouts automatically:
-* `<repo>/contract/CONTRACT.md` (e.g. `my-app`)
-* `<repo>/CONTRACT.md` (root-level)
+---
 
-## Built For
+## 🛠️ How It Works
 
-* **Spec-Driven Development (SDD):** Keep `CONTRACT.md`, `WHY.md`, and `QUICKSTART.md` as the immutable source of truth instead of prompt-and-pray vibe coding.
-* **Multi-Agent Orchestration:** Enforce strict role silos (`DELEGATION.md`) and conflict-free delta proposals (`DELTALOG.md`) across parallel subagents.
-* **Zero Context Drift:** Prevent silent regressions and unauthorized spec edits with SHA-256 lock verification (`verify_locks`).
-* **Compatible MCP Clients:** Works with **Claude Code**, **Cursor**, **Amazon Kiro**, **Gemini CLI**, **Codex**, **OpenCode**, and any Model Context Protocol (`stdio`) client.
+```mermaid
+flowchart LR
+    T["1. Locked Triumvirate<br/>CONTRACT.md • WHY.md • QUICKSTART.md<br/>(SHA-256 verified)"] --> M["csc-mcp<br/>MCP Server"]
+    D["2. DELEGATION.md<br/>Worker Silos"] --> M
+    M -->|verify_locks| L["Tamper Check"]
+    M -->|get_worker_scope| W["Scoped Worker<br/>(only its silo + invariants)"]
+    W -->|propose_delta| Q["DELTALOG.md<br/>(PROPOSED queue)"]
+    W -->|submit_evidence| E["evidence/<task>.json<br/>(Proof of Work)"]
+```
 
-## Quick Start
+### MCP Tools Exposed
+
+| Tool | Role | Purpose |
+|---|---|---|
+| `verify_locks` / `lock_specs` | Steward / Human | Snapshot and verify SHA-256 hashes (`.csc-locks.json`) on governance files |
+| `get_worker_scope(role)` | Worker | Return *only* that Worker's file silo (`DELEGATION.md`) and matching invariants |
+| `get_triumvirate(layer)` | Steward | Read `CONTRACT.md`, `WHY.md`, or `QUICKSTART.md` with optional section filtering |
+| `list_workers()` | Steward | List active role assignments from `DELEGATION.md` |
+| `propose_delta(...)` | Worker | Append a structured `PROPOSED` entry to `DELTALOG.md` (no direct law edits) |
+| `submit_evidence(...)` | Worker | Record reproducible Proof-of-Work under `evidence/` |
+
+Works with **both** CSC layouts automatically: `<repo>/contract/CONTRACT.md` and root `<repo>/CONTRACT.md`.
+
+---
+
+## ⚡ Quick Start
 
 ```bash
+git clone https://github.com/ajaxStardust/csc-mcp.git
+cd csc-mcp
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 ```
 
-### Run the MCP Server (stdio)
+Point any MCP client (`stdio`) at your CSC-governed repository:
 
 ```bash
-.venv/bin/csc-mcp --repo /path/to/your/csc-repo
+/path/to/csc-mcp/.venv/bin/csc-mcp --repo /path/to/your/csc-repo
 ```
 
-Or via environment variable `CSC_REPO=/path/to/your/csc-repo`.
+---
+
+## 📚 Background & Resources
+
+Created by **Jeffrey Sabarese (`@ajaxStardust`)** as the MCP evolution of **Contract-Style Comments (CSC)**:
+
+* **CSC 1.0 Template Repo:** [contract-style-comments](https://github.com/ajaxStardust/contract-style-comments)
+* **Book:** [*Master of the Lake: Spec Driven Agents*](https://tvox.online/books/1) ([YouTube Audiobook Playlist](https://youtube.com/playlist?list=PLQLayIwfeX1Q))
+* **Articles:** [HackerNoon — CSC for the Agentic Epoch](https://hackernoon.com/contract-style-comments-csc-for-the-agentic-epoch) • [Using the CSC GitHub Template](https://hackernoon.com/how-to-use-the-csc-github-template-for-ai-assisted-software-development) • [DEV.to Series](https://dev.to/ajaxstardust) • [WhatsOnYourBrain.com](https://whatsonyourbrain.com)
