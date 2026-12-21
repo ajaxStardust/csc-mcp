@@ -1,5 +1,8 @@
 # CSC 2.0 (`csc-mcp`) — Contract-Style Comments over MCP
 
+![CSC 2.0: Locked Specs over MCP](assets/csc-mcp-architecture.jpg)
+
+
 **CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
 
 1. **Human-Locked Specifications (`verify_locks` / `lock_specs`):** SHA-256 lock manifests (`.csc-locks.json`) detect any unauthorized edits to `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, or `DELEGATION.md`.
