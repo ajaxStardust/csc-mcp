@@ -13,7 +13,7 @@
 **CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
 
 1. **Human-Locked Specifications (`verify_locks` / `lock_specs`):** SHA-256 lock manifests (`.csc-locks.json`) detect any unauthorized edits to `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, or `DELEGATION.md`.
-2. **Scoped Worker Context (`get_worker_scope`):** Workers query their assigned role (`WORKER-BOOKS`, `WORKER-AUTH`, etc.) and receive *only* their file silo and relevant invariants—instead of ingesting 100KB+ of raw docs.
+2. **Scoped Worker Context (`get_worker_scope`):** Workers query their assigned role (`WORKER-API`, `WORKER-UI`, etc.) and receive *only* their file silo and relevant invariants—instead of ingesting 100KB+ of raw docs.
 3. **Read-Only Triumvirate Access (`get_triumvirate`):** Controlled, section-filterable access to `CONTRACT.md`, `WHY.md`, and `QUICKSTART.md`.
 4. **Structured Delta Channel (`propose_delta`):** Workers propose changes to `DELTALOG.md` via an explicit tool rather than editing law files directly.
 5. **Proof-of-Work Gate (`submit_evidence`):** Records reproducible verification evidence under `evidence/`.
@@ -21,6 +21,13 @@
 Works with **both** CSC repo layouts automatically:
 * `<repo>/contract/CONTRACT.md` (e.g. `my-app`)
 * `<repo>/CONTRACT.md` (root-level)
+
+## Built For
+
+* **Spec-Driven Development (SDD):** Keep `CONTRACT.md`, `WHY.md`, and `QUICKSTART.md` as the immutable source of truth instead of prompt-and-pray vibe coding.
+* **Multi-Agent Orchestration:** Enforce strict role silos (`DELEGATION.md`) and conflict-free delta proposals (`DELTALOG.md`) across parallel subagents.
+* **Zero Context Drift:** Prevent silent regressions and unauthorized spec edits with SHA-256 lock verification (`verify_locks`).
+* **Compatible MCP Clients:** Works with **Claude Code**, **Cursor**, **Amazon Kiro**, **Gemini CLI**, **Codex**, **OpenCode**, and any Model Context Protocol (`stdio`) client.
 
 ## Quick Start
 

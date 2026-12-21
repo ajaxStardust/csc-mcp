@@ -12,6 +12,17 @@ license = {text = "GPL-3.0-or-later"}
 authors = [
   {name = "Jeffrey Sabarese", email = "jsabarese@gmail.com"},
 ]
+keywords = [
+  "mcp",
+  "model-context-protocol",
+  "spec-driven-development",
+  "multi-agent-orchestration",
+  "ai-coding-agents",
+  "contract-style-comments",
+  "design-by-contract",
+  "context-drift",
+  "locked-specs",
+]
 dependencies = [
   "mcp>=1.2.0",
 ]
