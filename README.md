@@ -73,10 +73,10 @@ Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session 
 }
 ```
 
-### Onboarding a Repo & Agent Rules Snippet
+### Using It in a Repo
 
-1. **Lock the baseline once** (Human / Steward action): call `lock_specs` to generate `.csc-locks.json` for your governance files.
-2. **Add this snippet to your global or repo agent rules** (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, etc.) so agents use `csc-mcp` automatically instead of a manual Phase 1 prompt:
+1. **First-time setup (once per repo):** Ask your AI agent to **"onboard this repo with `csc-mcp` and run `lock_specs`"** so it creates `.csc-locks.json` for your `./contract/` files.
+2. **Make agents use it automatically:** Paste the snippet below into your agent's instructions file (for example `~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, or `AGENTS.md` in your repo) so you don't have to repeat a manual Phase 1 prompt every session:
 
 ```markdown
 ## CSC 2.0 Governance (`csc-mcp`)
@@ -85,6 +85,8 @@ Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session 
 - Queue spec changes via `propose_delta` (`DELTALOG.md`) rather than editing `CONTRACT.md` directly.
 - Record verification runs with `submit_evidence` after completing a task.
 ```
+
+*(If you'd rather not edit an instructions file, just start a session with: **"Use `csc-mcp` for governance on this repo."**)*
 
 ---
 
