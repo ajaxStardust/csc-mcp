@@ -76,17 +76,17 @@ Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session 
 ### Using It in a Repo
 
 1. **First-time setup (once per repo):** Ask your AI agent to **"onboard this repo with `csc-mcp` and run `lock_specs`"** so it creates `.csc-locks.json` for your `./contract/` files.
-2. **Make agents use it automatically:** Paste the snippet below into your agent's instructions file (for example `~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, or `AGENTS.md` in your repo) so you don't have to repeat a manual Phase 1 prompt every session:
+2. **Starting a session:** Copy-paste this prompt when you open `agy` (or any MCP-enabled agent) in a repo:
 
-```markdown
-## CSC 2.0 Governance (`csc-mcp`)
-- Before editing code, run `verify_locks` to confirm governance files match `.csc-locks.json`.
-- Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all `./contract/` files into context.
-- Queue spec changes via `propose_delta` (`DELTALOG.md`) rather than editing `CONTRACT.md` directly.
-- Record verification runs with `submit_evidence` after completing a task.
+```text
+Use `csc-mcp` for CSC governance on this repo:
+1. Run `verify_locks` before editing any code.
+2. Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all `./contract/` files into context.
+3. Queue spec changes via `propose_delta` (`DELTALOG.md`) rather than editing `CONTRACT.md` directly.
+4. Record verification runs with `submit_evidence` after completing a task.
 ```
 
-*(If you'd rather not edit an instructions file, just start a session with: **"Use `csc-mcp` for governance on this repo."**)*
+3. **Optional — make it automatic:** Paste that same block into your global or repo agent rules file (`~/.gemini/GEMINI.md`, `~/.claude/CLAUDE.md`, `AGENTS.md`, etc.) so you don't have to paste it each session.
 
 ---
 
