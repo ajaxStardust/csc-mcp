@@ -1,0 +1,29 @@
+# CSC 2.0 (`csc-mcp`) — Contract-Style Comments over MCP
+
+**CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
+
+1. **Human-Locked Specifications (`verify_locks` / `lock_specs`):** SHA-256 lock manifests (`.csc-locks.json`) detect any unauthorized edits to `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, or `DELEGATION.md`.
+2. **Scoped Worker Context (`get_worker_scope`):** Workers query their assigned role (`WORKER-BOOKS`, `WORKER-AUTH`, etc.) and receive *only* their file silo and relevant invariants—instead of ingesting 100KB+ of raw docs.
+3. **Read-Only Triumvirate Access (`get_triumvirate`):** Controlled, section-filterable access to `CONTRACT.md`, `WHY.md`, and `QUICKSTART.md`.
+4. **Structured Delta Channel (`propose_delta`):** Workers propose changes to `DELTALOG.md` via an explicit tool rather than editing law files directly.
+5. **Proof-of-Work Gate (`submit_evidence`):** Records reproducible verification evidence under `evidence/`.
+
+Works with **both** CSC repo layouts automatically:
+* `<repo>/contract/CONTRACT.md` (e.g. `tvox.lan`)
+* `<repo>/CONTRACT.md` (root-level)
+
+## Quick Start
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest
+```
+
+### Run the MCP Server (stdio)
+
+```bash
+.venv/bin/csc-mcp --repo /path/to/your/csc-repo
+```
+
+Or via environment variable `CSC_REPO=/path/to/your/csc-repo`.

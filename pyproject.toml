@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csc-mcp"
+version = "0.2.0"
+description = "Contract-Style Comments (CSC 2.0) MCP Server — locked specs, scoped worker context, and structured delta governance for AI coding agents."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-or-later"}
+authors = [
+  {name = "Jeffrey Sabarese", email = "jsabarese@gmail.com"},
+]
+dependencies = [
+  "mcp>=1.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
+[project.scripts]
+csc-mcp = "csc_mcp.server:main"
+
+[tool.setuptools.packages.find]
+include = ["csc_mcp*"]
