@@ -60,7 +60,7 @@ Point any MCP client (`stdio`) at your CSC-governed repository:
 /path/to/csc-mcp/.venv/bin/csc-mcp --repo /path/to/your/csc-repo
 ```
 
-Or use `--repo .` in your global MCP config (`mcp_config.json`) so each session attaches to whichever repository you open:
+Or use `--repo .` in your MCP client's config (e.g., `mcp_config.json`, `.mcp.json`, `.cursor/mcp.json`, or `claude_desktop_config.json`) so each session attaches to whichever repository you open:
 
 ```json
 {
