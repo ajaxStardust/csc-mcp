@@ -1,4 +1,7 @@
-# CSC 2.0 (`csc-mcp`) — Contract-Style Comments over MCP
+# `csc-mcp` — Locked Specs & Scoped Context for AI Coding Agents
+
+> **Stop AI coding agents from drifting, ignoring project rules, or silently rewriting your specs.**  
+> An MCP (Model Context Protocol) server for **Contract-Style Comments (CSC 2.0)**.
 
 ![CSC 2.0: Locked Specs over MCP](assets/csc-mcp-architecture.jpg)
 
