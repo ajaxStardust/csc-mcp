@@ -3,6 +3,10 @@
 ![CSC 2.0: Locked Specs over MCP](assets/csc-mcp-architecture.jpg)
 
 
+## What is Contract-Style Comments (CSC)?
+
+**Contract-Style Comments (CSC)** is a spec-driven governance methodology for AI coding agents ([spec-driven-system-maintenance](https://github.com/ajaxStardust/spec-driven-system-maintenance) • [WhatsOnYourBrain.com](https://whatsonyourbrain.com)). Instead of relying on chat history or scattered docstrings, a repository externalizes its memory into a 3-layer **Triumvirate** ( for hard invariants,  for design rationale, and  for operational checks), plus  (worker silos) and  (proposed changes).
+
 **CSC 2.0** puts a lightweight **Model Context Protocol (MCP)** server in front of your existing Contract-Style Comments (`CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `DELEGATION.md`, `DELTALOG.md`) so AI coding agents get:
 
 1. **Human-Locked Specifications (`verify_locks` / `lock_specs`):** SHA-256 lock manifests (`.csc-locks.json`) detect any unauthorized edits to `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, or `DELEGATION.md`.
