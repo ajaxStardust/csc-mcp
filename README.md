@@ -67,5 +67,5 @@ Point any MCP client (`stdio`) at your CSC-governed repository:
 Created by **Jeffrey Sabarese (`@ajaxStardust`)** as the MCP evolution of **Contract-Style Comments (CSC)**:
 
 * **CSC 1.0 Template Repo:** [contract-style-comments](https://github.com/ajaxStardust/contract-style-comments)
-* **Book:** [*Master of the Lake: Spec Driven Agents*](https://tvox.online/books/1) ([YouTube Audiobook Playlist](https://youtube.com/playlist?list=PLQLayIwfeX1Q))
+* **YouTube Audiobook (*Master of the Lake*):** [Watch / Listen to the Playlist](https://youtube.com/playlist?list=PLQLayIwfeX1Q) ([Web Reader / EPUB](https://tvox.online/books/1))
 * **Articles:** [HackerNoon — CSC for the Agentic Epoch](https://hackernoon.com/contract-style-comments-csc-for-the-agentic-epoch) • [Using the CSC GitHub Template](https://hackernoon.com/how-to-use-the-csc-github-template-for-ai-assisted-software-development) • [DEV.to Series](https://dev.to/ajaxstardust) • [WhatsOnYourBrain.com](https://whatsonyourbrain.com)
