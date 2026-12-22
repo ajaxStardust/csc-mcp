@@ -97,6 +97,18 @@ Acknowledge readiness and wait for the task. Do NOT summarize the governance fil
 
 _(Optional: add steps 1–4 to your agent's global or repository instructions file—e.g., `GEMINI.md`, `CLAUDE.md`, or `AGENTS.md`—to apply automatically.)_
 
+### Reconciliation Phase (Session Close)
+
+_Submit this prompt at the end of a session to merge `PROPOSED` deltas into the locked specs and refresh `.csc-locks.json`:_
+
+```text
+Reconcile `./contract/` for this session's changes via `csc-mcp`:
+1. Review `DELTALOG.md` (`PROPOSED` entries) and session diffs.
+2. Apply only narrowest-scope updates (`CONTRACT.md` invariants, `QUICKSTART.md` map/commands, `ASSETS.md` media, `WHY.md` architecture, `FUTURE.md` roadmap) in present-tense law—no git chronology.
+3. Update `LAST REVIEWED` (`YYYY-MM-DD-QUALIFIER`) with your own `SIGNATURE: <model-identity>`, and mark reconciled deltas `MERGED` in `DELTALOG.md`.
+4. Run `lock_specs` and `verify_locks` to update `.csc-locks.json`, then commit and push.
+```
+
 ---
 
 ## 📚 Background & Resources
