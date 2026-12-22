@@ -75,10 +75,11 @@ Or use `--repo .` in your MCP client's server configuration (e.g., `mcp_config.j
 
 ### First-Time Repo Onboarding (Once per Repo)
 
-_Run this once in a new repo to establish the `.csc-locks.json` SHA-256 baseline:_
+_Prerequisite: `csc-mcp` is registered in your MCP client for this repo (see config above), or installed in a local/sibling `.venv`. Run this once in a new repo to establish the `.csc-locks.json` SHA-256 baseline:_
 
 ```text
 Onboard this repository to `csc-mcp`: run `lock_specs` to snapshot `.csc-locks.json`, then run `verify_locks` and `list_workers` to confirm the governance baseline.
+If `csc-mcp` MCP tools are not exposed in your toolset, check for a local or sibling `csc-mcp/.venv` (e.g. `../csc-mcp/.venv/bin/python`) and invoke `csc_mcp.core` directly against this repo.
 ```
 
 ### Session Initialization (Cold Start)
