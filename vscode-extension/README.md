@@ -1,16 +1,12 @@
 # CSC Governance for VS Code
 
+**From the author of *Master of the Lake: Spec Driven AI Governance* — the MCP server that accompanies the book.**
+
 Installs the `csc-mcp` MCP server so your AI coding agent can read governance contracts, check worker scopes, propose deltas, and submit evidence — without leaving VS Code.
 
 ## Prerequisites
 
-Install the server:
-
-```bash
-pip install csc-mcp
-```
-
-Or from source:
+Install the server from GitHub:
 
 ```bash
 git clone https://github.com/ajaxStardust/csc-mcp.git
