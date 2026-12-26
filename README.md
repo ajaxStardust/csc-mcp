@@ -46,6 +46,14 @@ Works with **both** CSC layouts automatically: `<repo>/contract/CONTRACT.md` and
 
 ## ⚡ Quick Start
 
+### 🧩 VS Code (easiest)
+
+[**Install the VS Code Extension →**](https://github.com/ajaxStardust/csc-mcp/raw/main/vscode-extension/csc-mcp-0.1.0.vsix)
+
+Download the `.vsix` → VS Code → Extensions → `···` → **Install from VSIX** → done. From the author of *Master of the Lake: Spec Driven AI Governance*.
+
+### Manual setup
+
 ```bash
 git clone https://github.com/ajaxStardust/csc-mcp.git
 cd csc-mcp
