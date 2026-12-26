@@ -1,10 +1,11 @@
-"""Core CSC 2.0 repository discovery, lock verification, scoping, and delta logging."""
+"""Core CSC 2.0 repository discovery, lock verification, scoping, delta logging, and governance gate."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import re
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +20,112 @@ TRIUMVIRATE_FILES = {
 }
 LOCKED_CANDIDATES = ("CONTRACT.md", "WHY.md", "QUICKSTART.md", "ASSETS.md", "FUTURE.md", "DELEGATION.md")
 LOCKS_FILENAME = ".csc-locks.json"
+
+# ── Governance gate: session state ──────────────────────────────────────
+_gate_lock = threading.RLock()
+_gate: dict[str, Any] = {
+    "triumvirate_read": False,
+    "layers_read": set(),
+    "worker_scope_loaded": set(),
+    "locks_verified": False,
+    "pending_changes": [],
+    "completed_changes": [],
+}
+
+
+def reset_gate() -> None:
+    """Reset session gate state (for tests or new sessions)."""
+    with _gate_lock:
+        _gate["triumvirate_read"] = False
+        _gate["layers_read"] = set()
+        _gate["worker_scope_loaded"] = set()
+        _gate["locks_verified"] = False
+        _gate["pending_changes"] = []
+        _gate["completed_changes"] = []
+
+
+def gate_status() -> dict[str, Any]:
+    """Return current governance gate state."""
+    with _gate_lock:
+        ready = (
+            _gate["triumvirate_read"]
+            and "contract" in _gate["layers_read"]
+            and len(_gate["worker_scope_loaded"]) > 0
+        )
+        blockers = []
+        if not _gate["triumvirate_read"]:
+            blockers.append("Call get_triumvirate('contract') before proposing or submitting evidence.")
+        if "contract" not in _gate["layers_read"]:
+            blockers.append("The 'contract' layer must be read via get_triumvirate.")
+        if not _gate["worker_scope_loaded"]:
+            blockers.append("Call get_worker_scope(role) for the worker whose scope you are touching.")
+        return {
+            "ready": ready,
+            "triumvirate_read": _gate["triumvirate_read"],
+            "layers_read": sorted(_gate["layers_read"]),
+            "worker_scopes_loaded": sorted(_gate["worker_scope_loaded"]),
+            "locks_verified": _gate["locks_verified"],
+            "pending_changes": list(_gate["pending_changes"]),
+            "completed_changes": list(_gate["completed_changes"]),
+            "blockers": blockers,
+        }
+
+
+def gate_require(action: str) -> dict[str, Any] | None:
+    """Return gate_status if NOT ready (blocked), else None (proceed)."""
+    status = gate_status()
+    if not status["ready"]:
+        status["blocked_action"] = action
+        return status
+    return None
+
+
+def gate_require_pending(action: str) -> dict[str, Any] | None:
+    """Return error dict if no pending change exists (for submit_evidence)."""
+    with _gate_lock:
+        if not _gate["pending_changes"]:
+            return {
+                "error": "NO_PENDING_CHANGE",
+                "message": "Call propose_delta or pre_mutation before submit_evidence. The chain is: read contract → propose_delta → edit → submit_evidence.",
+                "gate": gate_status(),
+            }
+    return None
+
+
+def gate_record_read(layer: str) -> None:
+    """Mark a governance layer as read."""
+    with _gate_lock:
+        _gate["triumvirate_read"] = True
+        _gate["layers_read"].add(layer.lower().strip())
+
+
+def gate_record_scope(role: str) -> None:
+    """Mark a worker scope as loaded."""
+    with _gate_lock:
+        _gate["worker_scope_loaded"].add(role.upper())
+
+
+def gate_record_locks(ok: bool) -> None:
+    """Record lock verification result."""
+    with _gate_lock:
+        _gate["locks_verified"] = bool(ok)
+
+
+def gate_record_pending(delta_id: str, change: str, file_path: str | None = None) -> None:
+    """Record a pending change awaiting evidence."""
+    with _gate_lock:
+        entry: dict[str, str] = {"delta_id": delta_id, "change": change[:120]}
+        if file_path:
+            entry["file"] = file_path
+        _gate["pending_changes"].append(entry)
+
+
+def gate_close_pending(task_id: str) -> dict[str, str]:
+    """Close the oldest pending change. Returns the closed entry."""
+    with _gate_lock:
+        closed = _gate["pending_changes"].pop(0)
+        _gate["completed_changes"].append({"task_id": task_id, "delta_id": closed["delta_id"]})
+    return closed
 
 
 @dataclass(frozen=True)

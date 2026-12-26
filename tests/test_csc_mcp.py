@@ -91,3 +91,126 @@ def test_server_module_loads() -> None:
     from csc_mcp import server
 
     assert server.mcp.name == "csc-mcp"
+
+
+# ── Governance gate tests ───────────────────────────────────────────────
+
+def test_gate_blocks_before_governance_read(tmp_path: Path) -> None:
+    """Gate must refuse propose_delta and submit_evidence before contract is read."""
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    core.reset_gate()
+
+    # Gate is not ready
+    status = core.gate_status()
+    assert status["ready"] is False
+    assert len(status["blockers"]) > 0
+
+    # propose_delta is blocked
+    blocked = core.gate_require("propose_delta")
+    assert blocked is not None
+    assert blocked["blocked_action"] == "propose_delta"
+
+    # submit_evidence is blocked
+    blocked2 = core.gate_require("submit_evidence")
+    assert blocked2 is not None
+
+
+def test_gate_opens_after_triumvirate_and_scope(tmp_path: Path) -> None:
+    """Gate opens after reading contract + loading at least one worker scope."""
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    core.reset_gate()
+
+    # Read contract
+    core.read_triumvirate_layer(repo, "contract")
+    core.gate_record_read("contract")
+
+    # Still blocked — no worker scope
+    assert core.gate_require("propose_delta") is not None
+
+    # Load worker scope
+    core.gate_record_scope("WORKER-BOOKS")
+
+    # Gate is now open
+    assert core.gate_require("propose_delta") is None
+    status = core.gate_status()
+    assert status["ready"] is True
+    assert "contract" in status["layers_read"]
+    assert "WORKER-BOOKS" in status["worker_scopes_loaded"]
+
+
+def test_full_chain_propose_mutate_evidence(tmp_path: Path) -> None:
+    """The mandated chain: read contract → propose_delta → edit → submit_evidence."""
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    core.reset_gate()
+
+    # Step 0: read governance
+    core.read_triumvirate_layer(repo, "contract")
+    core.gate_record_read("contract")
+    core.read_triumvirate_layer(repo, "why")
+    core.gate_record_read("why")
+    core.gate_record_scope("WORKER-BOOKS")
+
+    # Step 1: submit_evidence is blocked — no pending change
+    no_pending = core.gate_require_pending("submit_evidence")
+    assert no_pending is not None
+    assert no_pending["error"] == "NO_PENDING_CHANGE"
+
+    # Step 2: propose_delta registers a pending change
+    delta = core.propose_delta(repo, "Fix Ch 01b period", "TTS pause", proposer="WORKER-BOOKS")
+    core.gate_record_pending(delta["delta_id"], "Fix Ch 01b period")
+    status = core.gate_status()
+    assert len(status["pending_changes"]) == 1
+
+    # Step 3: pre_mutation registers another pending change
+    delta2 = core.propose_delta(repo, "[app/books/routes.py] Add figures route", "YouTube link target")
+    core.gate_record_pending(delta2["delta_id"], "Add figures route", "app/books/routes.py")
+    status2 = core.gate_status()
+    assert len(status2["pending_changes"]) == 2
+
+    # Step 4: submit_evidence closes the oldest pending change
+    closed = core.gate_close_pending("ch01b-fix")
+    assert closed["delta_id"] == delta["delta_id"]
+    ev = core.submit_evidence(repo, "ch01b-fix", "pytest", "ok")
+    assert ev["passed"] is True
+
+    status3 = core.gate_status()
+    assert len(status3["pending_changes"]) == 1
+    assert len(status3["completed_changes"]) == 1
+
+
+def test_pre_mutation_registers_pending(tmp_path: Path) -> None:
+    """pre_mutation must register a pending change with file path."""
+    repo_path = _make_sample_repo(tmp_path)
+    core.reset_gate()
+    core.gate_record_read("contract")
+    core.gate_record_scope("WORKER-BOOKS")
+
+    core.gate_record_pending("DELTA-100", "Add figures route", "app/templates/books/figures.html")
+    status = core.gate_status()
+    assert len(status["pending_changes"]) == 1
+    assert status["pending_changes"][0]["file"] == "app/templates/books/figures.html"
+
+
+def test_governance_self_test() -> None:
+    """This repository's own contract/ must be resolvable and verifiable (FUTURE.md Near-Term 2)."""
+    repo_root = Path(__file__).resolve().parent.parent
+    contract_dir = repo_root / "contract"
+    if not contract_dir.is_dir():
+        import pytest
+        pytest.skip("contract/ not present (LOCAL-ONLY, absent in fresh clones)")
+
+    repo = core.resolve_csc_repo(repo_root)
+    assert repo.gov_dir == contract_dir
+
+    locks = core.verify_locks(repo)
+    assert locks["locked"] is True
+    assert locks["ok"] is True
+    assert len(locks["mismatches"]) == 0
+    assert len(locks["missing"]) == 0
+
+    workers = core.parse_delegation_table(repo)
+    assert len(workers) > 0
+    assert any(w["role"] == "CONDUCTOR-01" for w in workers)

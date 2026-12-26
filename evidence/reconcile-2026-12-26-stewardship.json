@@ -1,0 +1,7 @@
+{
+  "task_id": "reconcile-2026-12-26-stewardship",
+  "recorded_at": "2026-12-26T17:52:02.612642+00:00",
+  "passed": true,
+  "command": "csc_mcp.core: lock_specs + verify_locks",
+  "output": "{\"locked\": true, \"ok\": true, \"locked_at\": \"2026-12-26T17:52:02.611760+00:00\", \"verified\": [\"CONTRACT.md\", \"WHY.md\", \"QUICKSTART.md\", \"ASSETS.md\", \"FUTURE.md\", \"DELEGATION.md\"], \"mismatches\": [], \"missing\": []}"
+}
