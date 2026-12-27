@@ -29,9 +29,12 @@ def _make_sample_repo(tmp_path: Path, nested: bool = True) -> Path:
     )
     (gov / "DELTALOG.md").write_text(
         "# DELTALOG.md\n\n"
+        "## Proposal Queue\n\n"
         "| ID | Proposed Change | Rationale | Status | Approver |\n"
         "|---|---|---|---|---|\n"
-        "| `DELTA-009` | Prior fix | Reason | `MERGED` | `CONDUCTOR-01` |\n",
+        "| `DELTA-009` | Prior fix | Reason | `MERGED` | `CONDUCTOR-01` |\n\n"
+        "## Last Updated\n"
+        "- **LAST UPDATED**: 2026-07-31-REVIEW  SIGNATURE: CONDUCTOR-01\n",
         encoding="utf-8",
     )
     return tmp_path
@@ -80,12 +83,45 @@ def test_worker_scope_and_delta_and_evidence(tmp_path: Path) -> None:
 
     delta = core.propose_delta(repo, "Add MCP lock check", "Prevent drift", proposer="WORKER-BOOKS")
     assert delta["delta_id"] == "DELTA-010"
-    assert "DELTA-010" in repo.artifact("DELTALOG.md").read_text(encoding="utf-8")
+    deltalog = repo.artifact("DELTALOG.md").read_text(encoding="utf-8")
+    assert deltalog.index("DELTA-009") < deltalog.index("DELTA-010") < deltalog.index("## Last Updated")
+    assert "- **LAST UPDATED**: 2026-07-31-REVIEW  SIGNATURE: CONDUCTOR-01" in deltalog
 
     ev = core.submit_evidence(repo, "DELTA-010", "pytest", "3 passed", passed=True)
     assert ev["passed"] is True
     assert Path(ev["path"]).is_file()
 
+
+
+
+def test_propose_delta_handles_empty_queue_and_escapes_text(tmp_path: Path) -> None:
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    repo.artifact("DELTALOG.md").write_text(
+        "# DELTALOG.md\n\n"
+        "## Proposal Queue\n\n"
+        "| ID | Proposed Change | Rationale | Status | Approver |\n"
+        "|---|---|---|---|---|\n\n"
+        "The queue is empty: no proposals have been submitted against this baseline.\n\n"
+        "## Last Updated\n"
+        "- **LAST UPDATED**: 2026-07-31-REVIEW  SIGNATURE: CONDUCTOR-01\n",
+        encoding="utf-8",
+    )
+
+    delta = core.propose_delta(
+        repo,
+        "Add | lock\ncheck",
+        "Prevent\ndrift",
+        proposer="WORKER-BOOKS",
+    )
+
+    assert delta["delta_id"] == "DELTA-001"
+    deltalog = repo.artifact("DELTALOG.md").read_text(encoding="utf-8")
+    assert deltalog.index("DELTA-001") < deltalog.index("## Last Updated")
+    assert "Add \\| lock check" in deltalog
+    assert "Prevent drift" in deltalog
+    assert "queue is empty" not in deltalog
+    assert "- **LAST UPDATED**: 2026-07-31-REVIEW  SIGNATURE: CONDUCTOR-01" in deltalog
 
 def test_server_module_loads() -> None:
     from csc_mcp import server

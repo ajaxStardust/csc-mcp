@@ -332,8 +332,50 @@ def next_delta_id(deltalog_text: str) -> str:
     return f"DELTA-{nxt:03d}"
 
 
+def _insert_delta_row(text: str, row: str) -> str:
+    """Insert a delta row into the Proposal Queue table when one exists."""
+    lines = text.splitlines(keepends=True)
+    queue_header = next(
+        (i for i, line in enumerate(lines) if line.strip() == "## Proposal Queue"),
+        None,
+    )
+    if queue_header is not None:
+        table_header = next(
+            (
+                i
+                for i in range(queue_header + 1, len(lines))
+                if not lines[i].startswith("## ")
+                and re.match(r"^\s*\|\s*ID\s*\|", lines[i])
+            ),
+            None,
+        )
+        if table_header is not None and table_header + 1 < len(lines):
+            separator = lines[table_header + 1]
+            if re.match(r"^\s*\|(?:\s*:?-+:?\s*\|)+", separator):
+                insert_at = table_header + 2
+                while insert_at < len(lines) and lines[insert_at].lstrip().startswith("|"):
+                    insert_at += 1
+
+                if insert_at == table_header + 2:
+                    next_content = insert_at
+                    while next_content < len(lines) and not lines[next_content].strip():
+                        next_content += 1
+                    if next_content < len(lines) and re.search(
+                        r"queue is empty|no proposals", lines[next_content], re.IGNORECASE
+                    ):
+                        del lines[next_content]
+
+                lines.insert(insert_at, row)
+                return "".join(lines)
+
+    # Preserve compatibility with legacy logs that have no Proposal Queue table.
+    if not text.endswith("\n"):
+        text += "\n"
+    return text + row
+
+
 def propose_delta(repo: CSCRepo, proposed_change: str, rationale: str, proposer: str = "WORKER") -> dict[str, Any]:
-    """Append a structured `PROPOSED` row to `DELTALOG.md`."""
+    """Insert a structured PROPOSED row into the DELTALOG Proposal Queue."""
     p = repo.artifact("DELTALOG.md")
     if not p.is_file():
         raise FileNotFoundError(f"DELTALOG.md not found at {p}")
@@ -343,10 +385,7 @@ def propose_delta(repo: CSCRepo, proposed_change: str, rationale: str, proposer:
     clean_change = proposed_change.replace("|", "\\|").replace("\n", " ").strip()
     clean_rationale = rationale.replace("|", "\\|").replace("\n", " ").strip()
     row = f"| `{delta_id}` | {clean_change} | {clean_rationale} | `PROPOSED` | `{proposer}` |\n"
-
-    if not text.endswith("\n"):
-        text += "\n"
-    p.write_text(text + row, encoding="utf-8")
+    p.write_text(_insert_delta_row(text, row), encoding="utf-8")
     return {"delta_id": delta_id, "status": "PROPOSED", "deltalog": str(p)}
 
 
