@@ -92,6 +92,19 @@ def gate_require_pending(action: str) -> dict[str, Any] | None:
     return None
 
 
+def _require_gate(action: str) -> dict[str, Any] | None:
+    """Return a structured gate error for direct core callers."""
+    blocked = gate_require(action)
+    if blocked is not None:
+        return {"error": "GOVERNANCE_GATE", **blocked}
+    return None
+
+
+def _require_pending_change(action: str) -> dict[str, Any] | None:
+    """Return a structured pending-change error for direct core callers."""
+    return gate_require_pending(action)
+
+
 def gate_record_read(layer: str) -> None:
     """Mark a governance layer as read."""
     with _gate_lock:
@@ -376,6 +389,10 @@ def _insert_delta_row(text: str, row: str) -> str:
 
 def propose_delta(repo: CSCRepo, proposed_change: str, rationale: str, proposer: str = "WORKER") -> dict[str, Any]:
     """Insert a structured PROPOSED row into the DELTALOG Proposal Queue."""
+    blocked = _require_gate("propose_delta")
+    if blocked is not None:
+        return blocked
+
     p = repo.artifact("DELTALOG.md")
     if not p.is_file():
         raise FileNotFoundError(f"DELTALOG.md not found at {p}")
@@ -391,6 +408,13 @@ def propose_delta(repo: CSCRepo, proposed_change: str, rationale: str, proposer:
 
 def submit_evidence(repo: CSCRepo, task_id: str, command: str, output: str, passed: bool = True) -> dict[str, Any]:
     """Persist reproducible Proof-of-Work evidence under `<repo>/evidence/`."""
+    blocked = _require_gate("submit_evidence")
+    if blocked is not None:
+        return blocked
+    no_pending = _require_pending_change("submit_evidence")
+    if no_pending is not None:
+        return no_pending
+
     ev_dir = repo.root / "evidence"
     ev_dir.mkdir(parents=True, exist_ok=True)
     safe_id = re.sub(r"[^a-zA-Z0-9_.-]+", "_", task_id).strip("_") or "task"

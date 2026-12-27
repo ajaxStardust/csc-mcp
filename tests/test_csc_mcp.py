@@ -1,8 +1,16 @@
 """Tests for CSC 2.0 core and MCP tool behavior."""
 
+import asyncio
+import json
 from pathlib import Path
 
 from csc_mcp import core
+
+
+def _open_gate() -> None:
+    core.reset_gate()
+    core.gate_record_read("contract")
+    core.gate_record_scope("WORKER-BOOKS")
 
 
 def _make_sample_repo(tmp_path: Path, nested: bool = True) -> Path:
@@ -75,6 +83,7 @@ def test_lock_and_tamper_detection(tmp_path: Path) -> None:
 def test_worker_scope_and_delta_and_evidence(tmp_path: Path) -> None:
     repo_path = _make_sample_repo(tmp_path)
     repo = core.resolve_csc_repo(repo_path)
+    _open_gate()
 
     scope = core.get_worker_scope(repo, "WORKER-BOOKS")
     assert scope["found"] is True
@@ -87,6 +96,7 @@ def test_worker_scope_and_delta_and_evidence(tmp_path: Path) -> None:
     assert deltalog.index("DELTA-009") < deltalog.index("DELTA-010") < deltalog.index("## Last Updated")
     assert "- **LAST UPDATED**: 2026-07-31-REVIEW  SIGNATURE: CONDUCTOR-01" in deltalog
 
+    core.gate_record_pending(delta["delta_id"], "Add MCP lock check")
     ev = core.submit_evidence(repo, "DELTA-010", "pytest", "3 passed", passed=True)
     assert ev["passed"] is True
     assert Path(ev["path"]).is_file()
@@ -108,6 +118,7 @@ def test_propose_delta_handles_empty_queue_and_escapes_text(tmp_path: Path) -> N
         encoding="utf-8",
     )
 
+    _open_gate()
     delta = core.propose_delta(
         repo,
         "Add | lock\ncheck",
@@ -127,6 +138,47 @@ def test_server_module_loads() -> None:
     from csc_mcp import server
 
     assert server.mcp.name == "csc-mcp"
+
+
+def test_workflow_prompts_registered() -> None:
+    from csc_mcp import server
+
+    prompts = asyncio.run(server.mcp.list_prompts())
+    names = {prompt.name for prompt in prompts}
+    assert {"csc_phase_one", "csc_phase_two", "csc_reconcile", "csc_deploy"} <= names
+    assert "wait for explicit Phase 2 authorization" in server.csc_phase_one()
+    assert "rsync -n" in server.csc_deploy()
+
+
+def test_server_workflow_chain(tmp_path: Path, monkeypatch) -> None:
+    from csc_mcp import server
+
+    repo_path = _make_sample_repo(tmp_path)
+    monkeypatch.setattr(server, "_REPO_PATH", str(repo_path))
+    core.reset_gate()
+
+    blocked = json.loads(server.propose_delta("Blocked", "Blocked"))
+    assert blocked["error"] == "GOVERNANCE_GATE"
+
+    server.get_triumvirate(layer="contract")
+    server.get_worker_scope(role="WORKER-BOOKS")
+    proposed = json.loads(
+        server.pre_mutation("app/books/routes.py", "Add figures route", "YouTube link target")
+    )
+    assert proposed["delta_id"] == "DELTA-010"
+
+    evidence = json.loads(server.submit_evidence(proposed["delta_id"], "pytest", "10 passed"))
+    assert evidence["passed"] is True
+    assert evidence["closed_delta"]["file"] == "app/books/routes.py"
+
+
+def test_evidence_requires_pending_change(tmp_path: Path) -> None:
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    _open_gate()
+
+    result = core.submit_evidence(repo, "DELTA-010", "pytest", "ok")
+    assert result["error"] == "NO_PENDING_CHANGE"
 
 
 # ── Governance gate tests ───────────────────────────────────────────────
@@ -150,6 +202,11 @@ def test_gate_blocks_before_governance_read(tmp_path: Path) -> None:
     # submit_evidence is blocked
     blocked2 = core.gate_require("submit_evidence")
     assert blocked2 is not None
+
+    direct_delta = core.propose_delta(repo, "Blocked change", "Blocked")
+    assert direct_delta["error"] == "GOVERNANCE_GATE"
+    direct_evidence = core.submit_evidence(repo, "DELTA-010", "pytest", "ok")
+    assert direct_evidence["error"] == "GOVERNANCE_GATE"
 
 
 def test_gate_opens_after_triumvirate_and_scope(tmp_path: Path) -> None:
@@ -207,10 +264,10 @@ def test_full_chain_propose_mutate_evidence(tmp_path: Path) -> None:
     assert len(status2["pending_changes"]) == 2
 
     # Step 4: submit_evidence closes the oldest pending change
-    closed = core.gate_close_pending("ch01b-fix")
-    assert closed["delta_id"] == delta["delta_id"]
     ev = core.submit_evidence(repo, "ch01b-fix", "pytest", "ok")
     assert ev["passed"] is True
+    closed = core.gate_close_pending("ch01b-fix")
+    assert closed["delta_id"] == delta["delta_id"]
 
     status3 = core.gate_status()
     assert len(status3["pending_changes"]) == 1

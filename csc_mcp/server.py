@@ -73,39 +73,91 @@ def gate_status() -> str:
 
 @mcp.tool()
 def propose_delta(proposed_change: str, rationale: str, proposer: str = "WORKER") -> str:
-    """Append a structured PROPOSED delta row to DELTALOG.md without modifying CONTRACT.md. Blocked until governance gate is satisfied. Records the change as pending — edit after proposing, then submit_evidence to close it."""
-    blocked = core.gate_require("propose_delta")
-    if blocked:
-        return json.dumps({"error": "GOVERNANCE_GATE", **blocked}, indent=2)
+    """Insert a PROPOSED delta into DELTALOG.md without modifying CONTRACT.md."""
     res = core.propose_delta(_get_repo(), proposed_change=proposed_change, rationale=rationale, proposer=proposer)
+    if "error" in res:
+        return json.dumps(res, indent=2)
     core.gate_record_pending(res["delta_id"], proposed_change)
     return json.dumps(res, indent=2)
 
 
 @mcp.tool()
 def pre_mutation(file_path: str, proposed_change: str, rationale: str) -> str:
-    """Declare intent to mutate a file BEFORE editing it. Logs a PROPOSED delta and marks the change as pending. This is the required first step of any code mutation."""
-    blocked = core.gate_require("pre_mutation")
-    if blocked:
-        return json.dumps({"error": "GOVERNANCE_GATE", **blocked}, indent=2)
+    """Register a PROPOSED delta and pending file mutation before editing."""
     res = core.propose_delta(_get_repo(), proposed_change=f"[{file_path}] {proposed_change}", rationale=rationale, proposer="WORKER")
+    if "error" in res:
+        return json.dumps(res, indent=2)
     core.gate_record_pending(res["delta_id"], proposed_change, file_path)
     return json.dumps(res, indent=2)
 
 
 @mcp.tool()
 def submit_evidence(task_id: str, command: str, output: str, passed: bool = True) -> str:
-    """Record reproducible Proof-of-Work evidence JSON under evidence/<task_id>.json. Requires a prior propose_delta or pre_mutation in this session."""
-    blocked = core.gate_require("submit_evidence")
-    if blocked:
-        return json.dumps({"error": "GOVERNANCE_GATE", **blocked}, indent=2)
-    no_pending = core.gate_require_pending("submit_evidence")
-    if no_pending:
-        return json.dumps(no_pending, indent=2)
-    closed = core.gate_close_pending(task_id)
+    """Record evidence and close the matching pending change after verification."""
     res = core.submit_evidence(_get_repo(), task_id=task_id, command=command, output=output, passed=passed)
+    if "error" in res:
+        return json.dumps(res, indent=2)
+    closed = core.gate_close_pending(task_id)
     res["closed_delta"] = closed
     return json.dumps(res, indent=2)
+
+
+# ── Agent workflow prompts ─────────────────────────────────────────────
+# Prompts guide agents through the established CSC sequence without adding
+# tools beyond the nine-tool contract.
+
+@mcp.prompt()
+def csc_phase_one() -> str:
+    """Initialize governance before any codebase audit or mutation."""
+    return """Phase 1 — Governance initialization
+
+1. Call get_triumvirate('contract') and read other layers only when relevant.
+2. Call list_workers and get_worker_scope(role) for the role whose files you will touch.
+3. Call verify_locks and gate_status to establish the current baseline.
+4. Do not scan the codebase, edit files, access databases, or run mutations.
+5. Return a concise readiness report and wait for explicit Phase 2 authorization.
+"""
+
+
+@mcp.prompt()
+def csc_phase_two() -> str:
+    """Run the read-only repository and pipeline audit."""
+    return """Phase 2 — Read-only audit
+
+1. Confirm that Phase 1 was acknowledged.
+2. Review git status and the current session diffs.
+3. Verify locks and relevant pipelines using read-only commands.
+4. Do not edit files, install packages, restart services, or deploy.
+5. Report concise findings and wait for direction before mutation.
+"""
+
+
+@mcp.prompt()
+def csc_reconcile() -> str:
+    """Reconcile session changes through the governance workflow."""
+    return """Reconciliation Phase
+
+1. Review PROPOSED deltas and the session diffs.
+2. Call pre_mutation before editing code; use propose_delta for law changes.
+3. Apply only narrowest-scope updates. Never edit CONTRACT.md directly.
+4. Update LAST REVIEWED as YYYY-MM-DD-QUALIFIER with SIGNATURE: <actual model identity>.
+5. Mark deltas MERGED only after submit_evidence passes.
+6. Run lock_specs and then verify_locks.
+7. Stage explicit file paths only; never use `git add .`. Do not push or rsync without separate authorization.
+"""
+
+
+@mcp.prompt()
+def csc_deploy() -> str:
+    """Guide a confirmed, dry-run-first live deployment."""
+    return """Deployment Phase
+
+1. Require explicit user authorization for live rsync.
+2. Confirm source, destination, credentials, and an explicit file allowlist.
+3. Run rsync -n and show the dry-run output.
+4. Wait for user confirmation before performing the actual rsync.
+5. Verify deployed hashes and the affected entry point. Never include contract/, evidence/, .env, or cookies.txt.
+"""
 
 
 def main(argv: list[str] | None = None) -> None:
