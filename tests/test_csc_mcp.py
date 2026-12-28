@@ -138,6 +138,10 @@ def test_server_module_loads() -> None:
     from csc_mcp import server
 
     assert server.mcp.name == "csc-mcp"
+    instructions = server.mcp.instructions or ""
+    assert "Narrowest-Scope Rule" in instructions
+    assert "Gatekeeper" in instructions
+    assert "pre_mutation" in instructions
 
 
 def test_workflow_prompts_registered() -> None:

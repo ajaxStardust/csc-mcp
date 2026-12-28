@@ -15,7 +15,15 @@ from mcp.server.mcpserver import MCPServer
 
 from csc_mcp import core
 
-mcp = MCPServer("csc-mcp")
+_CSC_INSTRUCTIONS = """CSC 2.0 Governance Rules (Contract-Style Comments over MCP):
+1. Phase 1 -> Phase 2 Gate: On session start, call get_triumvirate('contract'), list_workers(), get_worker_scope(role), verify_locks(), and gate_status(). Do not scan the codebase, edit files, or run mutations until Phase 1 is acknowledged and Phase 2 is authorized. Phase 2 audits are strictly read-only (no edits, package installs, service restarts, or deploys).
+2. Narrowest-Scope Rule: Update only the narrowest owning artifact -- CONTRACT.md (invariants, routes, boundaries), QUICKSTART.md (runbooks, key files, verification checks), ASSETS.md (visual branding, media), WHY.md (governance policy/relationships), FUTURE.md (standby roadmap), DELTALOG.md (deltas), DELEGATION.md (worker silos).
+3. Pre-Execution / Pre-Mutation Gatekeeper: Never edit CONTRACT.md directly. Before editing code or files, register a PROPOSED delta with pre_mutation(file_path, proposed_change, rationale) (or propose_delta for law changes), and record verification runs with submit_evidence(task_id, command, output, passed) after verification.
+4. Runtime Gatekeeper Invariants: Obey all Gatekeeper invariants in CONTRACT.md (e.g., never restart, reload, or bounce an active server or runtime process while in-flight connections or live background tasks exist).
+5. Verification & Signal Discipline: Treat human-reported symptoms/diagnoses as hypotheses and corroborate with first-party probes before acting. Sign LAST REVIEWED and deltas with your own actual model identity.
+"""
+
+mcp = MCPServer("csc-mcp", instructions=_CSC_INSTRUCTIONS)
 _REPO_PATH: str | None = None
 
 
@@ -111,26 +119,26 @@ def csc_phase_one() -> str:
     """Initialize governance before any codebase audit or mutation."""
     return """Phase 1 — Governance initialization
 
-1. Call get_triumvirate('contract') and read other layers only when relevant.
+1. Call get_triumvirate('contract') (including Gatekeeper invariants/prohibitions) and read other layers ('why', 'quickstart', 'assets', 'future') when relevant.
 2. Call list_workers and get_worker_scope(role) for the role whose files you will touch.
 3. Call verify_locks and gate_status to establish the current baseline.
-4. Do not scan the codebase, edit files, access databases, or run mutations.
-5. Return a concise readiness report and wait for explicit Phase 2 authorization.
+4. Internalize the Narrowest-Scope Rule (CONTRACT=law, QUICKSTART=ops/checks, ASSETS=visual/media, WHY=governance, FUTURE=standby, DELTALOG=deltas, DELEGATION=silos) and the Pre-Mutation Gatekeeper (call pre_mutation before editing; never edit CONTRACT.md directly).
+5. Do not scan the codebase, edit files, access databases, restart services, or run mutations.
+6. Return a concise readiness report and wait for explicit Phase 2 authorization.
 """
-
 
 @mcp.prompt()
 def csc_phase_two() -> str:
     """Run the read-only repository and pipeline audit."""
     return """Phase 2 — Read-only audit
 
-1. Confirm that Phase 1 was acknowledged.
-2. Review git status and the current session diffs.
-3. Verify locks and relevant pipelines using read-only commands.
-4. Do not edit files, install packages, restart services, or deploy.
-5. Report concise findings and wait for direction before mutation.
+1. Confirm that Phase 1 was acknowledged and your role/silo is clear.
+2. Treat any human-reported symptom or diagnosis as a hypothesis; corroborate with first-party read-only probes before acting.
+3. Review git status and the current session diffs.
+4. Verify locks and relevant pipelines using read-only commands.
+5. Do not edit files, install packages, restart/reload active servers or services (obey Gatekeeper invariants), or deploy.
+6. Report concise, citation-backed findings and wait for direction before mutation.
 """
-
 
 @mcp.prompt()
 def csc_reconcile() -> str:
