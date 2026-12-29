@@ -35,7 +35,7 @@ flowchart LR
 |---|---|---|
 | `verify_locks` / `lock_specs` | Steward / Human | Snapshot and verify SHA-256 hashes (`.csc-locks.json`) on governance files |
 | `get_worker_scope(role)` | Worker | Return *only* that Worker's file silo (`DELEGATION.md`) and matching invariants |
-| `get_triumvirate(layer)` | Steward | Read `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `ASSETS.md`, or `FUTURE.md` with optional section filtering |
+| `get_triumvirate(layer, section_query=None, full=False)` | Steward | Read `CONTRACT.md`, `WHY.md`, `QUICKSTART.md`, `ASSETS.md`, or `FUTURE.md`; use `full=True` for complete ingestion and `section_query` for scoped follow-ups |
 | `list_workers()` | Steward | List active role assignments from `DELEGATION.md` |
 | `propose_delta(...)` | Worker | Append a structured `PROPOSED` entry to `DELTALOG.md` (no direct law edits) |
 | `submit_evidence(...)` | Worker | Record reproducible Proof-of-Work under `evidence/` |
@@ -92,12 +92,12 @@ If `csc-mcp` MCP tools are not exposed in your toolset, check for a local or sib
 
 ### Session Initialization (Cold Start)
 
-_Submit this prompt at the start of a session to enforce CSC 2.0 governance over MCP without dumping `./contract/` into context:_
+_Submit this prompt at the start of a session to enforce CSC 2.0 governance over MCP. The required Triumvirate must be ingested completely; supplements stay scoped by default:_
 
 ```text
 Initialize CSC 2.0 Governance via `csc-mcp`:
 1. Run `verify_locks` and `list_workers` to confirm governance integrity and active worker silos.
-2. Treat `./contract/` (or root `CONTRACT.md`) as the Source of Truth. Read specs on demand with `get_triumvirate` (`contract`, `why`, `quickstart`, `assets`, `future`) and `get_worker_scope(role)` instead of loading all governance files into context.
+2. Treat `./contract/` (or root `CONTRACT.md`) as the Source of Truth. Ingest the complete required Triumvirate with `get_triumvirate('contract', full=True)`, `get_triumvirate('why', full=True)`, and `get_triumvirate('quickstart', full=True)`. Read `assets` and `future` with `full=True` when relevant; use scoped `section_query` reads only for follow-up work. Load `get_worker_scope(role)` for the worker whose files you touch.
 3. Never edit `CONTRACT.md` directly during a task; queue changes via `propose_delta` (`DELTALOG.md`) and record verification runs with `submit_evidence`.
 4. When signing timestamps or deltas, use your own model identity—never impersonate another model's signature.
 
@@ -111,11 +111,18 @@ _(Optional: add steps 1–4 to your agent's global or repository instructions fi
 _Submit this prompt at the end of a session to merge `PROPOSED` deltas into the locked specs and refresh `.csc-locks.json`:_
 
 ```text
-Reconcile `./contract/` for this session's changes via `csc-mcp`:
-1. Review `DELTALOG.md` (`PROPOSED` entries) and session diffs.
-2. Apply only narrowest-scope updates (`CONTRACT.md` invariants, `QUICKSTART.md` map/commands, `ASSETS.md` media, `WHY.md` architecture, `FUTURE.md` roadmap) in present-tense law—no git chronology.
-3. Update `LAST REVIEWED` (`YYYY-MM-DD-QUALIFIER`) with your own `SIGNATURE: <model-identity>`, and mark reconciled deltas `MERGED` in `DELTALOG.md`.
-4. Run `lock_specs` and `verify_locks` to update `.csc-locks.json`, then commit and push.
+Reconciliation Phase — Project Specification Stewardship
+
+Act as the project steward and reconcile ./contract/ with the codebase edits from this session.
+
+1. Re-establish governance: call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), get_triumvirate('quickstart', full=True), list_workers, get_worker_scope(role), verify_locks, and gate_status. Do not reconcile while the gate is blocked.
+2. Review PROPOSED deltas and the session diffs. Treat the Contract as present-tense law, not a copy of git chronology. Preserve the Governance Trust Paradox. Deploy a sub-agent swarm only when it is clearly more efficient.
+3. Apply the Narrowest-Scope Update Rule: invariants/boundaries -> CONTRACT.md; run commands/file map/checks -> QUICKSTART.md; resources/assets/packaging -> ASSETS.md; architecture/governance relationships -> WHY.md; roadmap -> FUTURE.md. Never edit CONTRACT.md directly; use propose_delta for law changes, and pre_mutation before code edits.
+4. Sign every updated LAST REVIEWED line with today's date as YYYY-MM-DD-QUALIFIER (semantic qualifier, never a future date) and SIGNATURE: <your actual model identity>. Never impersonate another model.
+5. Verify with the authoritative suite. Record results with submit_evidence; mark deltas MERGED only after evidence passes. Run lock_specs only after human ratification, then verify_locks must return ok=true.
+6. If special characters obstruct a file write, base64 is permitted only as a transport workaround; on-disk artifacts must remain plain UTF-8 Markdown.
+7. Before committing, review the final diff. Do not run git add .; stage explicit file paths only. Do not commit, push, or rsync without separate explicit authorization. If live deployment is authorized, run rsync -n first and wait for confirmation.
+8. Report what changed, where, and the evidence path; wait for human ratification.
 ```
 
 ---

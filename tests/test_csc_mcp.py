@@ -9,7 +9,10 @@ from csc_mcp import core
 
 def _open_gate() -> None:
     core.reset_gate()
-    core.gate_record_read("contract")
+    for layer in core.REQUIRED_STARTUP_LAYERS:
+        core.gate_record_read(layer, complete=True)
+    core.gate_record_workers_listed()
+    core.gate_record_locks(True)
     core.gate_record_scope("WORKER-BOOKS")
 
 
@@ -142,6 +145,9 @@ def test_server_module_loads() -> None:
     assert "Narrowest-Scope Rule" in instructions
     assert "Gatekeeper" in instructions
     assert "pre_mutation" in instructions
+    assert "get_triumvirate('contract', full=True)" in instructions
+    assert "get_triumvirate('why', full=True)" in instructions
+    assert "get_triumvirate('quickstart', full=True)" in instructions
 
 
 def test_workflow_prompts_registered() -> None:
@@ -151,6 +157,16 @@ def test_workflow_prompts_registered() -> None:
     names = {prompt.name for prompt in prompts}
     assert {"csc_phase_one", "csc_phase_two", "csc_reconcile", "csc_deploy"} <= names
     assert "wait for explicit Phase 2 authorization" in server.csc_phase_one()
+    assert "get_triumvirate('contract', full=True)" in server.csc_phase_one()
+    assert "get_triumvirate('why', full=True)" in server.csc_phase_one()
+    assert "get_triumvirate('quickstart', full=True)" in server.csc_phase_one()
+    reconcile = server.csc_reconcile()
+    assert "get_triumvirate('contract', full=True)" in reconcile
+    assert "Governance Trust Paradox" in reconcile
+    assert "YYYY-MM-DD-QUALIFIER" in reconcile
+    assert "Never edit CONTRACT.md directly" in reconcile
+    assert "Do not run git add ." in reconcile
+    assert "rsync -n" in reconcile
     assert "rsync -n" in server.csc_deploy()
 
 
@@ -164,7 +180,11 @@ def test_server_workflow_chain(tmp_path: Path, monkeypatch) -> None:
     blocked = json.loads(server.propose_delta("Blocked", "Blocked"))
     assert blocked["error"] == "GOVERNANCE_GATE"
 
-    server.get_triumvirate(layer="contract")
+    server.lock_specs()
+    server.list_workers()
+    for layer in core.REQUIRED_STARTUP_LAYERS:
+        server.get_triumvirate(layer=layer, full=True)
+    server.verify_locks()
     server.get_worker_scope(role="WORKER-BOOKS")
     proposed = json.loads(
         server.pre_mutation("app/books/routes.py", "Add figures route", "YouTube link target")
@@ -213,27 +233,87 @@ def test_gate_blocks_before_governance_read(tmp_path: Path) -> None:
     assert direct_evidence["error"] == "GOVERNANCE_GATE"
 
 
-def test_gate_opens_after_triumvirate_and_scope(tmp_path: Path) -> None:
-    """Gate opens after reading contract + loading at least one worker scope."""
+def test_full_read_returns_complete_content(tmp_path: Path) -> None:
+    """full=True returns the entire layer without the default response cap."""
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    repo.artifact("WHY.md").write_text("# WHY.md\n\n" + ("x" * 20000) + "\n", encoding="utf-8")
+
+    scoped = core.read_triumvirate_layer(repo, "why")
+    assert scoped["truncated"] is True
+    assert scoped["complete"] is False
+    assert len(scoped["content"]) == 16000
+    assert scoped["total_chars"] > len(scoped["content"])
+
+    full = core.read_triumvirate_layer(repo, "why", full=True)
+    assert full["truncated"] is False
+    assert full["complete"] is True
+    assert len(full["content"]) == full["total_chars"]
+
+
+def test_filtered_and_missing_reads_never_complete(tmp_path: Path) -> None:
+    """Section queries and missing files cannot satisfy complete ingestion."""
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+
+    filtered = core.read_triumvirate_layer(repo, "contract", section_query="Books", full=True)
+    assert filtered["found"] is True
+    assert filtered["complete"] is False
+    assert "INV-BOOKS-01" in filtered["content"]
+
+    repo.artifact("WHY.md").unlink()
+    missing = core.read_triumvirate_layer(repo, "why", full=True)
+    assert missing["found"] is False
+    assert missing["complete"] is False
+    assert missing["truncated"] is False
+
+
+def test_server_records_only_complete_reads(tmp_path: Path, monkeypatch) -> None:
+    """The MCP adapter records partial reads but only completes the layer on full ingestion."""
+    from csc_mcp import server
+
+    repo_path = _make_sample_repo(tmp_path)
+    repo = core.resolve_csc_repo(repo_path)
+    repo.artifact("WHY.md").write_text("# WHY.md\n\n" + ("x" * 20000) + "\n", encoding="utf-8")
+    monkeypatch.setattr(server, "_REPO_PATH", str(repo_path))
+    core.reset_gate()
+
+    partial = json.loads(server.get_triumvirate("why"))
+    assert partial["complete"] is False
+    assert "why" in core.gate_status()["layers_read"]
+    assert "why" not in core.gate_status()["complete_layers_read"]
+
+    filtered = json.loads(server.get_triumvirate("contract", section_query="Books", full=True))
+    assert filtered["complete"] is False
+    assert "contract" not in core.gate_status()["complete_layers_read"]
+
+    complete = json.loads(server.get_triumvirate("why", full=True))
+    assert complete["complete"] is True
+    assert "why" in core.gate_status()["complete_layers_read"]
+
+
+def test_gate_opens_after_complete_startup(tmp_path: Path) -> None:
+    """Gate opens after complete required reads, worker registry, scope, and verified locks."""
     repo_path = _make_sample_repo(tmp_path)
     repo = core.resolve_csc_repo(repo_path)
     core.reset_gate()
 
-    # Read contract
-    core.read_triumvirate_layer(repo, "contract")
-    core.gate_record_read("contract")
+    for layer in core.REQUIRED_STARTUP_LAYERS:
+        core.read_triumvirate_layer(repo, layer, full=True)
+        core.gate_record_read(layer, complete=True)
 
-    # Still blocked — no worker scope
     assert core.gate_require("propose_delta") is not None
 
-    # Load worker scope
-    core.gate_record_scope("WORKER-BOOKS")
+    core.gate_record_workers_listed()
+    core.gate_record_locks(True)
+    assert core.gate_require("propose_delta") is not None
 
-    # Gate is now open
+    core.gate_record_scope("WORKER-BOOKS")
     assert core.gate_require("propose_delta") is None
     status = core.gate_status()
     assert status["ready"] is True
-    assert "contract" in status["layers_read"]
+    assert set(core.REQUIRED_STARTUP_LAYERS) <= set(status["complete_layers_read"])
+    assert status["workers_listed"] is True
     assert "WORKER-BOOKS" in status["worker_scopes_loaded"]
 
 
@@ -244,10 +324,11 @@ def test_full_chain_propose_mutate_evidence(tmp_path: Path) -> None:
     core.reset_gate()
 
     # Step 0: read governance
-    core.read_triumvirate_layer(repo, "contract")
-    core.gate_record_read("contract")
-    core.read_triumvirate_layer(repo, "why")
-    core.gate_record_read("why")
+    for layer in core.REQUIRED_STARTUP_LAYERS:
+        core.read_triumvirate_layer(repo, layer, full=True)
+        core.gate_record_read(layer, complete=True)
+    core.gate_record_workers_listed()
+    core.gate_record_locks(True)
     core.gate_record_scope("WORKER-BOOKS")
 
     # Step 1: submit_evidence is blocked — no pending change
@@ -281,9 +362,7 @@ def test_full_chain_propose_mutate_evidence(tmp_path: Path) -> None:
 def test_pre_mutation_registers_pending(tmp_path: Path) -> None:
     """pre_mutation must register a pending change with file path."""
     repo_path = _make_sample_repo(tmp_path)
-    core.reset_gate()
-    core.gate_record_read("contract")
-    core.gate_record_scope("WORKER-BOOKS")
+    _open_gate()
 
     core.gate_record_pending("DELTA-100", "Add figures route", "app/templates/books/figures.html")
     status = core.gate_status()

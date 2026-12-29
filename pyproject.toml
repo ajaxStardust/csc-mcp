@@ -39,3 +39,6 @@ csc-mcp = "csc_mcp.server:main"
 
 [tool.setuptools.packages.find]
 include = ["csc_mcp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

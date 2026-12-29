@@ -16,7 +16,7 @@ from mcp.server.mcpserver import MCPServer
 from csc_mcp import core
 
 _CSC_INSTRUCTIONS = """CSC 2.0 Governance Rules (Contract-Style Comments over MCP):
-1. Phase 1 -> Phase 2 Gate: On session start, call get_triumvirate('contract'), list_workers(), get_worker_scope(role), verify_locks(), and gate_status(). Do not scan the codebase, edit files, or run mutations until Phase 1 is acknowledged and Phase 2 is authorized. Phase 2 audits are strictly read-only (no edits, package installs, service restarts, or deploys).
+1. Phase 1 -> Phase 2 Gate: On session start, call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), get_triumvirate('quickstart', full=True), list_workers(), get_worker_scope(role), verify_locks(), and gate_status(). Read 'assets' and 'future' with full=True when relevant. Do not scan the codebase, edit files, or run mutations until Phase 1 is acknowledged and Phase 2 is authorized. Phase 2 audits are strictly read-only (no edits, package installs, service restarts, or deploys).
 2. Narrowest-Scope Rule: Update only the narrowest owning artifact -- CONTRACT.md (invariants, routes, boundaries), QUICKSTART.md (runbooks, key files, verification checks), ASSETS.md (visual branding, media), WHY.md (governance policy/relationships), FUTURE.md (standby roadmap), DELTALOG.md (deltas), DELEGATION.md (worker silos).
 3. Pre-Execution / Pre-Mutation Gatekeeper: Never edit CONTRACT.md directly. Before editing code or files, register a PROPOSED delta with pre_mutation(file_path, proposed_change, rationale) (or propose_delta for law changes), and record verification runs with submit_evidence(task_id, command, output, passed) after verification.
 4. Runtime Gatekeeper Invariants: Obey all Gatekeeper invariants in CONTRACT.md (e.g., never restart, reload, or bounce an active server or runtime process while in-flight connections or live background tasks exist).
@@ -35,10 +35,10 @@ def _get_repo() -> core.CSCRepo:
 # ── Tools ───────────────────────────────────────────────────────────────
 
 @mcp.tool()
-def get_triumvirate(layer: str, section_query: str | None = None) -> str:
-    """Read a governance layer ('contract', 'why', 'quickstart', 'assets', or 'future'), optionally filtered by heading/keyword."""
-    res = core.read_triumvirate_layer(_get_repo(), layer=layer, section_query=section_query)
-    core.gate_record_read(layer)
+def get_triumvirate(layer: str, section_query: str | None = None, full: bool = False) -> str:
+    """Read a governance layer with scoped defaults, or full=True for complete ingestion."""
+    res = core.read_triumvirate_layer(_get_repo(), layer=layer, section_query=section_query, full=full)
+    core.gate_record_read(layer, complete=bool(res.get("complete")))
     return json.dumps(res, indent=2)
 
 
@@ -46,6 +46,7 @@ def get_triumvirate(layer: str, section_query: str | None = None) -> str:
 def list_workers() -> str:
     """List all Worker role assignments from DELEGATION.md."""
     assignments = core.parse_delegation_table(_get_repo())
+    core.gate_record_workers_listed()
     return json.dumps({"count": len(assignments), "assignments": assignments}, indent=2)
 
 
@@ -119,9 +120,9 @@ def csc_phase_one() -> str:
     """Initialize governance before any codebase audit or mutation."""
     return """Phase 1 — Governance initialization
 
-1. Call get_triumvirate('contract') (including Gatekeeper invariants/prohibitions) and read other layers ('why', 'quickstart', 'assets', 'future') when relevant.
+1. Call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), and get_triumvirate('quickstart', full=True). Read 'assets' and 'future' with full=True when relevant.
 2. Call list_workers and get_worker_scope(role) for the role whose files you will touch.
-3. Call verify_locks and gate_status to establish the current baseline.
+3. Call verify_locks and gate_status to establish the current baseline; verify_locks must return ok=true.
 4. Internalize the Narrowest-Scope Rule (CONTRACT=law, QUICKSTART=ops/checks, ASSETS=visual/media, WHY=governance, FUTURE=standby, DELTALOG=deltas, DELEGATION=silos) and the Pre-Mutation Gatekeeper (call pre_mutation before editing; never edit CONTRACT.md directly).
 5. Do not scan the codebase, edit files, access databases, restart services, or run mutations.
 6. Return a concise readiness report and wait for explicit Phase 2 authorization.
@@ -143,15 +144,18 @@ def csc_phase_two() -> str:
 @mcp.prompt()
 def csc_reconcile() -> str:
     """Reconcile session changes through the governance workflow."""
-    return """Reconciliation Phase
+    return """Reconciliation Phase — Project Specification Stewardship
 
-1. Review PROPOSED deltas and the session diffs.
-2. Call pre_mutation before editing code; use propose_delta for law changes.
-3. Apply only narrowest-scope updates. Never edit CONTRACT.md directly.
-4. Update LAST REVIEWED as YYYY-MM-DD-QUALIFIER with SIGNATURE: <actual model identity>.
-5. Mark deltas MERGED only after submit_evidence passes.
-6. Run lock_specs and then verify_locks.
-7. Stage explicit file paths only; never use `git add .`. Do not push or rsync without separate authorization.
+Act as the project steward and reconcile ./contract/ with the codebase edits from this session.
+
+1. Re-establish governance: call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), get_triumvirate('quickstart', full=True), list_workers, get_worker_scope(role), verify_locks, and gate_status. Do not reconcile while the gate is blocked.
+2. Review PROPOSED deltas and the session diffs. Treat the Contract as present-tense law, not a copy of git chronology. Preserve the Governance Trust Paradox. Deploy a sub-agent swarm only when it is clearly more efficient.
+3. Apply the Narrowest-Scope Update Rule: invariants/boundaries -> CONTRACT.md; run commands/file map/checks -> QUICKSTART.md; resources/assets/packaging -> ASSETS.md; architecture/governance relationships -> WHY.md; roadmap -> FUTURE.md. Never edit CONTRACT.md directly; use propose_delta for law changes, and pre_mutation before code edits.
+4. Sign every updated LAST REVIEWED line with today's date as YYYY-MM-DD-QUALIFIER (semantic qualifier, never a future date) and SIGNATURE: <your actual model identity>. Never impersonate another model.
+5. Verify with the authoritative suite. Record results with submit_evidence; mark deltas MERGED only after evidence passes. Run lock_specs only after human ratification, then verify_locks must return ok=true.
+6. If special characters obstruct a file write, base64 is permitted only as a transport workaround; on-disk artifacts must remain plain UTF-8 Markdown.
+7. Before committing, review the final diff. Do not run git add .; stage explicit file paths only. Do not commit, push, or rsync without separate explicit authorization. If live deployment is authorized, run rsync -n first and wait for confirmation.
+8. Report what changed, where, and the evidence path; wait for human ratification.
 """
 
 

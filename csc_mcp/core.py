@@ -18,15 +18,17 @@ TRIUMVIRATE_FILES = {
     "assets": "ASSETS.md",
     "future": "FUTURE.md",
 }
+REQUIRED_STARTUP_LAYERS = ("contract", "why", "quickstart")
 LOCKED_CANDIDATES = ("CONTRACT.md", "WHY.md", "QUICKSTART.md", "ASSETS.md", "FUTURE.md", "DELEGATION.md")
 LOCKS_FILENAME = ".csc-locks.json"
 
 # ── Governance gate: session state ──────────────────────────────────────
 _gate_lock = threading.RLock()
 _gate: dict[str, Any] = {
-    "triumvirate_read": False,
     "layers_read": set(),
+    "complete_layers_read": set(),
     "worker_scope_loaded": set(),
+    "workers_listed": False,
     "locks_verified": False,
     "pending_changes": [],
     "completed_changes": [],
@@ -36,9 +38,10 @@ _gate: dict[str, Any] = {
 def reset_gate() -> None:
     """Reset session gate state (for tests or new sessions)."""
     with _gate_lock:
-        _gate["triumvirate_read"] = False
         _gate["layers_read"] = set()
+        _gate["complete_layers_read"] = set()
         _gate["worker_scope_loaded"] = set()
+        _gate["workers_listed"] = False
         _gate["locks_verified"] = False
         _gate["pending_changes"] = []
         _gate["completed_changes"] = []
@@ -47,22 +50,35 @@ def reset_gate() -> None:
 def gate_status() -> dict[str, Any]:
     """Return current governance gate state."""
     with _gate_lock:
+        missing_layers = [
+            layer for layer in REQUIRED_STARTUP_LAYERS if layer not in _gate["complete_layers_read"]
+        ]
+        triumvirate_read = not missing_layers
         ready = (
-            _gate["triumvirate_read"]
-            and "contract" in _gate["layers_read"]
+            triumvirate_read
+            and _gate["workers_listed"]
             and len(_gate["worker_scope_loaded"]) > 0
+            and _gate["locks_verified"]
         )
         blockers = []
-        if not _gate["triumvirate_read"]:
-            blockers.append("Call get_triumvirate('contract') before proposing or submitting evidence.")
-        if "contract" not in _gate["layers_read"]:
-            blockers.append("The 'contract' layer must be read via get_triumvirate.")
+        if missing_layers:
+            blockers.append(
+                "Complete reads required for: "
+                + ", ".join(missing_layers)
+                + ". Call get_triumvirate('<layer>', full=True)."
+            )
+        if not _gate["workers_listed"]:
+            blockers.append("Call list_workers() before proposing or submitting evidence.")
         if not _gate["worker_scope_loaded"]:
             blockers.append("Call get_worker_scope(role) for the worker whose scope you are touching.")
+        if not _gate["locks_verified"]:
+            blockers.append("Call verify_locks() and require ok=true before proposing or submitting evidence.")
         return {
             "ready": ready,
-            "triumvirate_read": _gate["triumvirate_read"],
+            "triumvirate_read": triumvirate_read,
             "layers_read": sorted(_gate["layers_read"]),
+            "complete_layers_read": sorted(_gate["complete_layers_read"]),
+            "workers_listed": _gate["workers_listed"],
             "worker_scopes_loaded": sorted(_gate["worker_scope_loaded"]),
             "locks_verified": _gate["locks_verified"],
             "pending_changes": list(_gate["pending_changes"]),
@@ -105,11 +121,19 @@ def _require_pending_change(action: str) -> dict[str, Any] | None:
     return gate_require_pending(action)
 
 
-def gate_record_read(layer: str) -> None:
-    """Mark a governance layer as read."""
+def gate_record_read(layer: str, complete: bool = False) -> None:
+    """Mark a governance layer as read, optionally marking complete ingestion."""
+    key = layer.lower().strip()
     with _gate_lock:
-        _gate["triumvirate_read"] = True
-        _gate["layers_read"].add(layer.lower().strip())
+        _gate["layers_read"].add(key)
+        if complete:
+            _gate["complete_layers_read"].add(key)
+
+
+def gate_record_workers_listed() -> None:
+    """Mark the worker registry as listed."""
+    with _gate_lock:
+        _gate["workers_listed"] = True
 
 
 def gate_record_scope(role: str) -> None:
@@ -309,15 +333,27 @@ def get_worker_scope(repo: CSCRepo, role: str) -> dict[str, Any]:
     }
 
 
-def read_triumvirate_layer(repo: CSCRepo, layer: str, section_query: str | None = None, max_chars: int = 16000) -> dict[str, Any]:
-    """Read a governance layer (`contract`, `why`, `quickstart`, `assets`, or `future`), optionally filtered by heading/keyword."""
+def read_triumvirate_layer(
+    repo: CSCRepo,
+    layer: str,
+    section_query: str | None = None,
+    max_chars: int = 16000,
+    full: bool = False,
+) -> dict[str, Any]:
+    """Read a governance layer with scoped defaults or explicit complete ingestion."""
     key = layer.lower().strip()
     if key not in TRIUMVIRATE_FILES:
         raise ValueError(f"Unknown layer '{layer}'. Choose one of: {list(TRIUMVIRATE_FILES)}")
 
     p = repo.artifact(TRIUMVIRATE_FILES[key])
     if not p.is_file():
-        return {"found": False, "file": str(p)}
+        return {
+            "found": False,
+            "file": str(p),
+            "complete": False,
+            "truncated": False,
+            "total_chars": 0,
+        }
 
     text = p.read_text(encoding="utf-8")
     if section_query:
@@ -328,13 +364,17 @@ def read_triumvirate_layer(repo: CSCRepo, layer: str, section_query: str | None 
     else:
         content = text
 
-    truncated = len(content) > max_chars
+    total_chars = len(content)
+    truncated = not full and total_chars > max_chars
+    returned = content if full else content[:max_chars]
     return {
         "found": True,
         "file": TRIUMVIRATE_FILES[key],
         "sha256": file_sha256(p)[:12],
+        "complete": not section_query and not truncated,
         "truncated": truncated,
-        "content": content[:max_chars],
+        "total_chars": total_chars,
+        "content": returned,
     }
 
 
