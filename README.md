@@ -4,6 +4,8 @@
 
 **`csc-mcp`** is the **Model Context Protocol (MCP)** server for [**Contract-Style Comments (CSC)**](https://github.com/ajaxStardust/contract-style-comments). It puts your repository's governance files behind a structured, tamper-evident API so AI coding agents cannot drift, ignore rules, or rewrite your specs mid-session.
 
+> ▶️ **[CSC Server Hub](https://github.com/ajaxStardust/csc-hub)**
+
 ---
 
 ## 🧩 Why CSC 2.0?
