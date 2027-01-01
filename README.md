@@ -117,14 +117,14 @@ Reconciliation Phase — Project Specification Stewardship
 
 Act as the project steward and reconcile ./contract/ with the codebase edits from this session.
 
-1. Re-establish governance: call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), get_triumvirate('quickstart', full=True), list_workers, get_worker_scope(role), verify_locks, and gate_status. Do not reconcile while the gate is blocked.
+1. Re-establish governance: call get_triumvirate('contract', full=True), get_triumvirate('why', full=True), get_triumvirate('quickstart', full=True), list_workers, get_worker_scope(role), verify_locks, and gate_status. Do not reconcile while required specs or worker scope are unread; expected lock mismatches from in-session edits are resolved by lock_specs in step 5.
 2. Review PROPOSED deltas and the session diffs. Treat the Contract as present-tense law, not a copy of git chronology. Preserve the Governance Trust Paradox. Deploy a sub-agent swarm only when it is clearly more efficient.
 3. Apply the Narrowest-Scope Update Rule: invariants/boundaries -> CONTRACT.md; run commands/file map/checks -> QUICKSTART.md; resources/assets/packaging -> ASSETS.md; architecture/governance relationships -> WHY.md; roadmap -> FUTURE.md. Never edit CONTRACT.md directly; use propose_delta for law changes, and pre_mutation before code edits.
 4. Sign every updated LAST REVIEWED line with today's date as YYYY-MM-DD-QUALIFIER (semantic qualifier, never a future date) and SIGNATURE: <your actual model identity>. Never impersonate another model.
-5. Verify with the authoritative suite. Record results with submit_evidence; mark deltas MERGED only after evidence passes. Run lock_specs only after human ratification, then verify_locks must return ok=true.
+5. Verify with the authoritative suite. Record results with submit_evidence; mark deltas MERGED only after evidence passes. Run lock_specs when reconciliation is invoked by the user, then verify_locks must return ok=true.
 6. If special characters obstruct a file write, base64 is permitted only as a transport workaround; on-disk artifacts must remain plain UTF-8 Markdown.
-7. Before committing, review the final diff. Do not run git add .; stage explicit file paths only. Do not commit, push, or rsync without separate explicit authorization. If live deployment is authorized, run rsync -n first and wait for confirmation.
-8. Report what changed, where, and the evidence path; wait for human ratification.
+7. Review the final diff. Do not run git add .; stage explicit file paths only, and commit locally with your own model identity as author. Do not push or rsync without separate explicit authorization. If live deployment is authorized, run rsync -n first and wait for confirmation.
+8. Execute steps 1-7 end-to-end without stopping to quiz the user; finish with a clean working tree and report what changed, where, the commit hash, and the evidence path.
 ```
 
 ---
