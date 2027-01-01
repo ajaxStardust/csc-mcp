@@ -205,6 +205,40 @@ def test_evidence_requires_pending_change(tmp_path: Path) -> None:
     assert result["error"] == "NO_PENDING_CHANGE"
 
 
+def test_gate_close_pending_matches_by_delta_id(tmp_path: Path) -> None:
+    """Evidence for delta B must not close delta A (DELTA-023 regression guard)."""
+    _open_gate()
+
+    core.gate_record_pending("DELTA-A", "First change", "file_a.py")
+    core.gate_record_pending("DELTA-B", "Second change", "file_b.py")
+
+    # Close DELTA-B by name — DELTA-A must remain pending
+    closed = core.gate_close_pending("DELTA-B")
+    assert closed["delta_id"] == "DELTA-B"
+
+    status = core.gate_status()
+    assert len(status["pending_changes"]) == 1
+    assert status["pending_changes"][0]["delta_id"] == "DELTA-A"
+    assert len(status["completed_changes"]) == 1
+    assert status["completed_changes"][0]["delta_id"] == "DELTA-B"
+
+
+def test_gate_close_pending_unknown_task_id_records_null(tmp_path: Path) -> None:
+    """Closing an unknown task_id records closed_delta=null and leaves pending queue intact."""
+    _open_gate()
+
+    core.gate_record_pending("DELTA-A", "A change", "some_file.py")
+    closed = core.gate_close_pending("DELTA-UNKNOWN")
+
+    assert closed == {}
+    status = core.gate_status()
+    # DELTA-A must still be pending
+    assert len(status["pending_changes"]) == 1
+    assert status["pending_changes"][0]["delta_id"] == "DELTA-A"
+    # completed entry records null delta_id to signal the mismatch
+    assert status["completed_changes"][-1]["delta_id"] is None
+
+
 # ── Governance gate tests ───────────────────────────────────────────────
 
 def test_gate_blocks_before_governance_read(tmp_path: Path) -> None:
@@ -348,10 +382,10 @@ def test_full_chain_propose_mutate_evidence(tmp_path: Path) -> None:
     status2 = core.gate_status()
     assert len(status2["pending_changes"]) == 2
 
-    # Step 4: submit_evidence closes the oldest pending change
-    ev = core.submit_evidence(repo, "ch01b-fix", "pytest", "ok")
+    # Step 4: submit_evidence closes the matching pending change by delta_id
+    ev = core.submit_evidence(repo, delta["delta_id"], "pytest", "ok")
     assert ev["passed"] is True
-    closed = core.gate_close_pending("ch01b-fix")
+    closed = core.gate_close_pending(delta["delta_id"])
     assert closed["delta_id"] == delta["delta_id"]
 
     status3 = core.gate_status()

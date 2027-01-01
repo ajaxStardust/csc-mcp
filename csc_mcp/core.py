@@ -158,10 +158,24 @@ def gate_record_pending(delta_id: str, change: str, file_path: str | None = None
 
 
 def gate_close_pending(task_id: str) -> dict[str, str]:
-    """Close the oldest pending change. Returns the closed entry."""
+    """Close the pending change whose delta_id matches task_id. Returns the closed entry.
+
+    Falls back to the oldest pending change only when no exact match exists, and
+    records ``closed_delta=null`` in that case so callers can detect the mismatch.
+    """
     with _gate_lock:
-        closed = _gate["pending_changes"].pop(0)
-        _gate["completed_changes"].append({"task_id": task_id, "delta_id": closed["delta_id"]})
+        # Prefer an exact match on delta_id so evidence is always attributed correctly.
+        match_idx = next(
+            (i for i, e in enumerate(_gate["pending_changes"]) if e["delta_id"] == task_id),
+            None,
+        )
+        if match_idx is not None:
+            closed = _gate["pending_changes"].pop(match_idx)
+            _gate["completed_changes"].append({"task_id": task_id, "delta_id": closed["delta_id"]})
+        else:
+            # No matching delta — record evidence but don't close an unrelated pending change.
+            closed = {}
+            _gate["completed_changes"].append({"task_id": task_id, "delta_id": None})
     return closed
 
 
