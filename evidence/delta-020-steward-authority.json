@@ -1,0 +1,7 @@
+{
+  "task_id": "delta-020-steward-authority",
+  "recorded_at": "2027-01-02T05:27:01.284048+00:00",
+  "passed": true,
+  "command": ".venv/bin/pytest -q",
+  "output": "18 passed after lock_specs refresh"
+}
