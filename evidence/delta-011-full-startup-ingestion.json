@@ -1,0 +1,7 @@
+{
+  "task_id": "delta-011-full-startup-ingestion",
+  "recorded_at": "2026-12-29T05:00:43.058818+00:00",
+  "passed": true,
+  "command": "./.venv/bin/pytest -q && ./.venv/bin/python -m compileall -q csc_mcp tests && git diff --check",
+  "output": "16 passed; compileall ok; git diff --check clean; verify_locks ok=true"
+}

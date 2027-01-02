@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>csc-mcp — Locked Specs over MCP</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --border: #24324d;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --violet: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+    a { color: var(--accent); }
+    .topbar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 1.1rem; background: rgba(11,17,32,0.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 0.8rem; }
+    .brand { display: flex; align-items: center; gap: 0.5rem; color: var(--text); text-decoration: none; font-weight: 700; letter-spacing: 0.04em; }
+    .brand span.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .topbar nav { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; }
+    .topbar nav a { color: var(--muted); text-decoration: none; border: 1px solid transparent; border-radius: 999px; padding: 0.28rem 0.7rem; }
+    .topbar nav a:hover { color: var(--accent); border-color: var(--border); background: #0b1120; }
+    .topbar nav a.active { color: var(--accent); border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.1); }
+    .topbar nav a.gh { color: var(--text); border-color: var(--border); background: #0b1120; }
+    .topbar nav a.gh:hover { color: var(--accent); border-color: var(--accent); }
+    .deck { height: 100%; display: grid; place-items: center; padding: 4.1rem 2.5rem 2.5rem; }
+    .slide { display: none; position: relative; overflow: hidden; width: min(1080px, 100%); min-height: 580px; max-height: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 3.2rem 3.8rem; flex-direction: column; justify-content: space-between; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+    .slide::before { content: ""; position: absolute; inset: 0; background-image: var(--bg-img); background-size: cover; background-position: center; opacity: 0.22; filter: saturate(1.05); pointer-events: none; }
+    .slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(11,17,32,0.92) 0%, rgba(19,28,49,0.78) 55%, rgba(11,17,32,0.62) 100%); pointer-events: none; }
+    .slide > * { position: relative; z-index: 1; }
+    .slide.active { display: flex; }
+    .eyebrow { font-family: var(--mono); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.8rem; }
+    h1 { font-size: 2.7rem; line-height: 1.12; margin: 0 0 1rem; letter-spacing: -0.02em; }
+    h2 { font-size: 2.05rem; line-height: 1.18; margin: 0 0 1.2rem; letter-spacing: -0.02em; }
+    p.lead { font-size: 1.22rem; color: var(--muted); line-height: 1.55; margin: 0; max-width: 68ch; }
+    ul { margin: 0.8rem 0 0; padding-left: 1.35rem; display: grid; gap: 0.7rem; font-size: 1.15rem; line-height: 1.48; }
+    li strong { color: #fff; }
+    code { font-family: var(--mono); background: #0b1120; border: 1px solid var(--border); border-radius: 6px; padding: 0.12rem 0.42rem; font-size: 0.92em; color: var(--accent); }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.2rem; }
+    .card { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: 0.45rem; }
+    .card h3 { margin: 0; font-family: var(--mono); font-size: 1rem; color: var(--accent); }
+    .card p { margin: 0; font-size: 0.98rem; color: var(--muted); line-height: 1.45; }
+    .card .card-link { margin-top: auto; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); text-decoration: none; border-top: 1px solid var(--border); padding-top: 0.6rem; }
+    .card .card-link:hover { color: var(--accent); }
+    .card.is-mcp { border-color: rgba(56,189,248,.5); box-shadow: 0 0 0 1px rgba(56,189,248,.18) inset; }
+    .badges { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.3rem; font-family: var(--mono); font-size: 0.92rem; }
+    .badge { padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: #0b1120; }
+    .badge.ok { border-color: rgba(52,211,153,.5); color: var(--ok); }
+    .badge.warn { border-color: rgba(251,191,36,.5); color: var(--warn); }
+    pre { background: #0b1120; border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.3rem; font-family: var(--mono); font-size: 0.98rem; line-height: 1.55; color: #dbeafe; overflow-x: auto; margin: 1rem 0 0; }
+    .tools { display: grid; gap: 0.5rem; margin-top: 1rem; font-size: 1rem; }
+    .tool { display: grid; grid-template-columns: minmax(0, 14rem) 1fr; gap: 0.9rem; align-items: baseline; background: #0b1120; border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem 0.95rem; }
+    .tool code { background: transparent; border: 0; padding: 0; color: var(--accent); }
+    .tool span { color: var(--muted); font-size: 0.95rem; }
+    .flow { display: grid; gap: 0.55rem; margin-top: 1rem; font-family: var(--mono); font-size: 0.95rem; }
+    .flow .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: 1px solid var(--border); background: #0b1120; border-radius: 10px; padding: 0.6rem 0.9rem; }
+    .flow .row b { color: #fff; font-weight: 600; }
+    .flow .row em { color: var(--muted); font-style: normal; }
+    .flow .arrow { color: var(--accent); }
+    .cta-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.1rem; }
+    .cta { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-size: 0.88rem; text-decoration: none; border-radius: 10px; padding: 0.6rem 1rem; border: 1px solid var(--border); background: #0b1120; color: var(--text); cursor: pointer; }
+    .cta:hover { border-color: var(--accent); color: var(--accent); }
+    .cta.primary { background: rgba(56,189,248,.12); border-color: rgba(56,189,248,.5); color: var(--accent); }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; color: var(--muted); font-family: var(--mono); font-size: 0.82rem; border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.8rem; }
+    .footer a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--border); }
+    .footer a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+    .nav { display: flex; gap: 0.5rem; align-items: center; }
+    button { background: #0b1120; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.75rem; font-family: var(--mono); font-size: 0.82rem; cursor: pointer; }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    @media (max-width: 820px) {
+      .deck { padding: 4.6rem 1rem 1rem; }
+      .slide { padding: 2rem 1.5rem; min-height: 0; }
+      h1 { font-size: 2rem; }
+      h2 { font-size: 1.5rem; }
+      .cards { grid-template-columns: 1fr; }
+      .tool { grid-template-columns: 1fr; gap: 0.2rem; }
+      .topbar { font-size: 0.72rem; }
+      .topbar nav a { padding: 0.22rem 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../"><span class="dot"></span>CSC</a>
+    <nav>
+      <a href="../contract-style-comments/">contract-style-comments</a>
+      <a class="active" href="./">csc-mcp</a>
+      <a href="../">csc-hub</a>
+      <a class="gh" href="https://github.com/ajaxStardust/csc-mcp">★ Star / Clone</a>
+    </nav>
+  </header>
+
+  <main class="deck">
+    <section class="slide active" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">Model Context Protocol · CSC 2.0</div>
+        <h1>csc-mcp</h1>
+        <p class="lead">The gatekeeper for your repository's governance files. Locked specs, SHA-256 tamper checks, and scoped worker context over MCP — so AI coding agents cannot drift, ignore rules, or quietly rewrite the spec that constrains them.</p>
+        <div class="badges">
+          <span class="badge ok">SHA-256 locked specs</span>
+          <span class="badge">Scoped worker silos</span>
+          <span class="badge">Evidence-gated deltas</span>
+          <span class="badge">stdio MCP server</span>
+        </div>
+        <div class="cta-row">
+          <a class="cta primary" href="https://github.com/ajaxStardust/csc-mcp">Clone on GitHub →</a>
+          <button class="cta" onclick="copyCmd('git clone https://github.com/ajaxStardust/csc-mcp.git')">Copy clone command</button>
+        </div>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp">github.com/ajaxStardust/csc-mcp</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">Why CSC 2.0</div>
+        <h2>Loose Markdown Breaks Down</h2>
+        <p class="lead">When stateless agents — Claude Code, Cursor, Kiro, Gemini CLI, Codex, OpenCode — work in a repo, ungoverned rules fail in two predictable ways.</p>
+        <ul>
+          <li><strong>Context bloat &amp; rule dilution:</strong> dumping 100KB+ of <code>CONTRACT.md</code> and <code>DELTALOG.md</code> into every subagent wastes tokens and causes lost-in-the-middle drift.</li>
+          <li><strong>Unchecked spec mutation:</strong> nothing stops an agent from quietly weakening the very files meant to constrain it.</li>
+          <li><strong>The fix:</strong> turn <code>./contract/</code> (or root <code>CONTRACT.md</code>) into a locked, scoped MCP layer instead of prose in a prompt.</li>
+        </ul>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp#-why-csc-20">README · why CSC 2.0 →</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">The CSC System · Three Repositories</div>
+        <h2>One Methodology, Three Layers</h2>
+        <p class="lead">The spec lives in your repo. The gatekeeper enforces it over MCP. The hub shows you every governed project at a glance.</p>
+        <div class="cards">
+          <div class="card">
+            <h3>contract-style-comments</h3>
+            <p>The Markdown methodology — <code>CONTRACT.md</code>, <code>WHY.md</code>, <code>QUICKSTART.md</code>, <code>FUTURE.md</code>, <code>DELTALOG.md</code>.</p>
+            <a class="card-link" href="https://github.com/ajaxStardust/contract-style-comments">github.com/ajaxStardust/contract-style-comments →</a>
+          </div>
+          <div class="card is-mcp">
+            <h3>csc-mcp</h3>
+            <p>The MCP server: locked specs, SHA-256 verification, scoped worker context, and evidence-gated deltas.</p>
+            <a class="card-link" href="https://github.com/ajaxStardust/csc-mcp">github.com/ajaxStardust/csc-mcp →</a>
+          </div>
+          <div class="card">
+            <h3>csc-hub</h3>
+            <p>The fleet dashboard: scans a server for contracts, tracks lock drift, and renders one static HTML page.</p>
+            <a class="card-link" href="https://github.com/ajaxStardust/csc-hub">github.com/ajaxStardust/csc-hub →</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span>Three layers · One source of truth</span><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">The Interface</div>
+        <h2>Tools Exposed over MCP</h2>
+        <div class="tools">
+          <div class="tool"><code>verify_locks · lock_specs</code><span>Snapshot and verify SHA-256 hashes in <code>.csc-locks.json</code></span></div>
+          <div class="tool"><code>get_worker_scope(role)</code><span>Return only that worker's file silo from <code>DELEGATION.md</code> plus matching invariants</span></div>
+          <div class="tool"><code>get_triumvirate(layer)</code><span>Read CONTRACT / WHY / QUICKSTART / ASSETS / FUTURE — <code>full=True</code> to ingest, <code>section_query</code> to scope</span></div>
+          <div class="tool"><code>list_workers()</code><span>List active role assignments from <code>DELEGATION.md</code></span></div>
+          <div class="tool"><code>propose_delta(...)</code><span>Append a structured PROPOSED entry to <code>DELTALOG.md</code> — no direct law edits</span></div>
+          <div class="tool"><code>submit_evidence(...)</code><span>Record reproducible proof-of-work under <code>evidence/</code></span></div>
+        </div>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp#mcp-tools-exposed">README · MCP tools →</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">How It Works</div>
+        <h2>Spec In, Proof Out</h2>
+        <div class="flow">
+          <div class="row"><b>1 · Locked Triumvirate</b> <em>CONTRACT · WHY · QUICKSTART, SHA-256 verified</em> <span class="arrow">→</span> <b>csc-mcp</b></div>
+          <div class="row"><b>2 · DELEGATION.md</b> <em>worker silos</em> <span class="arrow">→</span> <b>csc-mcp</b></div>
+          <div class="row"><code>verify_locks</code> <span class="arrow">→</span> <em>tamper check</em></div>
+          <div class="row"><code>get_worker_scope</code> <span class="arrow">→</span> <em>only that worker's silo + invariants</em></div>
+          <div class="row"><code>propose_delta</code> <span class="arrow">→</span> <em>DELTALOG.md PROPOSED queue</em></div>
+          <div class="row"><code>submit_evidence</code> <span class="arrow">→</span> <em>evidence/&lt;task&gt;.json proof of work</em></div>
+        </div>
+        <p class="lead" style="margin-top:1rem;font-size:1rem">Works with both CSC layouts automatically: <code>&lt;repo&gt;/contract/CONTRACT.md</code> and root <code>&lt;repo&gt;/CONTRACT.md</code>.</p>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp#️-how-it-works">README · how it works →</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">Quick Start</div>
+        <h2>Install It in One Step</h2>
+        <pre># VS Code (easiest): install the .vsix from the repo
+# then point your MCP client at a governed repo
+
+git clone https://github.com/ajaxStardust/csc-mcp.git
+cd csc-mcp
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/pytest
+
+# attach to whichever repo is open
+/path/to/csc-mcp/.venv/bin/csc-mcp --repo .</pre>
+        <pre>{
+  "mcpServers": {
+    "csc-mcp": {
+      "command": "/path/to/csc-mcp/.venv/bin/csc-mcp",
+      "args": ["--repo", "."]
+    }
+  }
+}</pre>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp#-quick-start">README · quick start →</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">Governance in Practice</div>
+        <h2>Cold Start &amp; Reconciliation</h2>
+        <ul>
+          <li><strong>Onboarding (once per repo):</strong> <code>lock_specs</code> to snapshot <code>.csc-locks.json</code>, then <code>verify_locks</code> and <code>list_workers</code> to confirm the baseline.</li>
+          <li><strong>Session start:</strong> ingest the required Triumvirate with <code>full=True</code>, load the worker scope for the files you touch, never edit <code>CONTRACT.md</code> directly.</li>
+          <li><strong>Session close:</strong> merge PROPOSED deltas under the narrowest-scope rule, sign <code>LAST REVIEWED</code> with your own model identity, re-verify, then <code>lock_specs</code>.</li>
+          <li><strong>Standing rule:</strong> push and rsync stay behind separate explicit authorization.</li>
+        </ul>
+      </div>
+      <div class="footer"><a href="https://github.com/ajaxStardust/csc-mcp#session-initialization-cold-start">README · session prompts →</a><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+
+    <section class="slide" style="--bg-img: url('assets/csc-mcp-architecture.jpg')">
+      <div>
+        <div class="eyebrow">Get Started</div>
+        <h2>Clone the Stack</h2>
+        <p class="lead">Start with the methodology, add the gatekeeper, then point the hub at your projects.</p>
+        <pre>git clone https://github.com/ajaxStardust/contract-style-comments.git
+git clone https://github.com/ajaxStardust/csc-mcp.git
+git clone https://github.com/ajaxStardust/csc-hub.git</pre>
+        <div class="cta-row">
+          <a class="cta" href="https://github.com/ajaxStardust/contract-style-comments">contract-style-comments</a>
+          <a class="cta primary" href="https://github.com/ajaxStardust/csc-mcp">csc-mcp</a>
+          <a class="cta" href="https://github.com/ajaxStardust/csc-hub">csc-hub</a>
+        </div>
+      </div>
+      <div class="footer"><span>CSC — Contract-Style Comments</span><div class="nav"><button onclick="go(-1)">← Prev</button><span class="counter"></span><button onclick="go(1)">Next →</button></div></div>
+    </section>
+  </main>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    let idx = 0;
+    function render() {
+      slides.forEach((s, i) => {
+        s.classList.toggle('active', i === idx);
+        const c = s.querySelector('.counter');
+        if (c) c.textContent = `${i + 1} / ${slides.length}`;
+      });
+      if (location.hash !== '#' + (idx + 1)) history.replaceState(null, '', '#' + (idx + 1));
+    }
+    function go(d) { idx = Math.max(0, Math.min(slides.length - 1, idx + d)); render(); }
+    function copyCmd(cmd) {
+      navigator.clipboard?.writeText(cmd).then(() => {
+        const b = event.target;
+        const old = b.textContent;
+        b.textContent = 'Copied ✓';
+        setTimeout(() => { b.textContent = old; }, 1400);
+      });
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    });
+    const start = parseInt(location.hash.replace('#', ''), 10);
+    if (start >= 1 && start <= slides.length) idx = start - 1;
+    render();
+  </script>
+</body>
+</html>
