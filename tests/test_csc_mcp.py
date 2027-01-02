@@ -164,7 +164,14 @@ def test_workflow_prompts_registered() -> None:
     assert "get_triumvirate('contract', full=True)" in reconcile
     assert "Governance Trust Paradox" in reconcile
     assert "YYYY-MM-DD-QUALIFIER" in reconcile
-    assert "Never edit CONTRACT.md directly" in reconcile
+    assert "Workers never edit CONTRACT.md directly" in reconcile
+    assert "merge evidence-backed host-state deltas directly into CONTRACT.md" in reconcile
+    assert "Leave a delta PROPOSED only when it lacks evidence" in reconcile
+    phase_one = server.csc_phase_one()
+    assert "Workers never edit CONTRACT.md directly" in phase_one
+    assert "only the Steward merges" in phase_one
+    assert "Workers must never edit CONTRACT.md directly" in server._CSC_INSTRUCTIONS
+    assert "Steward/Orchestrator is authorized" in server._CSC_INSTRUCTIONS
     assert "Do not run git add ." in reconcile
     assert "rsync -n" in reconcile
     assert "rsync -n" in server.csc_deploy()
